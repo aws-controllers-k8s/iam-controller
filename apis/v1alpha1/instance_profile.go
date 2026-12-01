@@ -26,13 +26,13 @@ import (
 //
 // This data type is used as a response element in the following operations:
 //
-//   - CreateInstanceProfile
+//   - CreateInstanceProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateInstanceProfile.html)
 //
-//   - GetInstanceProfile
+//   - GetInstanceProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetInstanceProfile.html)
 //
-//   - ListInstanceProfiles
+//   - ListInstanceProfiles (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListInstanceProfiles.html)
 //
-//   - ListInstanceProfilesForRole
+//   - ListInstanceProfilesForRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListInstanceProfilesForRole.html)
 type InstanceProfileSpec struct {
 
 	// The name of the instance profile to create.

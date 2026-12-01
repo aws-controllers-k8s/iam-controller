@@ -67,6 +67,53 @@
                 "iam:UpdateAssumeRolePolicy"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "WorkloadIdentityProvider",
+            "Effect": "Allow",
+            "Action": [
+                "iam:CreateWorkloadIdentityProvider",
+                "iam:GetWorkloadIdentityProvider",
+                "iam:DeleteWorkloadIdentityProvider",
+                "iam:TagWorkloadIdentityProvider",
+                "iam:UntagWorkloadIdentityProvider",
+                "iam:GetWorkloadIdentityProviderResourcePolicy",
+                "iam:PutWorkloadIdentityProviderResourcePolicy",
+                "iam:DeleteWorkloadIdentityProviderResourcePolicy",
+                "iam:ListWorkloadIdentityProviderOutboundSigners",
+                "iam:CreateWorkloadIdentityProviderOutboundSigner",
+                "iam:UpdateWorkloadIdentityProviderOutboundSigner",
+                "iam:EnableWorkloadIdentityProviderOutboundSigner",
+                "iam:DisableWorkloadIdentityProviderOutboundSigner",
+                "iam:DeleteWorkloadIdentityProviderOutboundSigner"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "WorkloadIdentityProviderPrivateCA",
+            "Effect": "Allow",
+            "Action": [
+                "acm-pca:DescribeCertificateAuthority",
+                "acm-pca:GetCertificateAuthorityCertificate",
+                "acm-pca:CreateCertificateAuthorityAssociation",
+                "acm-pca:DeleteCertificateAuthorityAssociation"
+            ],
+            "Resource": "arn:*:acm-pca:*:*:certificate-authority/*"
+        },
+        {
+            "Sid": "WorkloadIdentityTemplate",
+            "Effect": "Allow",
+            "Action": [
+                "iam:CreateWorkloadIdentityTemplate",
+                "iam:GetWorkloadIdentityTemplate",
+                "iam:DeleteWorkloadIdentityTemplate",
+                "iam:TagWorkloadIdentityTemplate",
+                "iam:UntagWorkloadIdentityTemplate",
+                "iam:GetWorkloadIdentityTemplateAttestationPolicy",
+                "iam:PutWorkloadIdentityTemplateAttestationPolicy",
+                "iam:DeleteWorkloadIdentityTemplateAttestationPolicy"
+            ],
+            "Resource": "*"
         }
     ]
 }

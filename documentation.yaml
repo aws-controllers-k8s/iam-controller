@@ -1,0 +1,33 @@
+resources:
+  WorkloadIdentityProvider:
+    fields:
+      OutboundSignerConfig.X509:
+        append: |
+          X.509 outbound signers. When neither enabled nor signers is set,
+          the controller leaves the provider's X.509 signers alone.
+      OutboundSignerConfig.X509.Signers:
+        append: |
+          AWS Private CA certificate authorities that sign X.509 credentials,
+          at most one per key algorithm. Name each CA by
+          certificateAuthorityID (with accountID, which defaults to the
+          provider's account), by certificateAuthorityARN, or by
+          certificateAuthorityRef to an ACK CertificateAuthority. The
+          controller reads each CA's key algorithm from AWS Private CA.
+          IAM stores only the account and CA ID, so the region in
+          certificateAuthorityARN is used only to describe the CA. An ARN
+          outside IAM's signing region works only for a replica of a CA in
+          that region.
+          Unset leaves the attached signers as they are, and enabled only
+          turns signing off or on. An empty list removes every signer.
+          Removing a CA that is signing requires enabled to be false,
+          because IAM stops every X.509 slot to remove one.
+      OutboundSignerConfig.X509.Signers.SigningDelayInHours:
+        append: |
+          Hours before this CA starts signing. Sent only when the controller
+          creates or rotates to this CA, so changing it later has no effect.
+          Enable uses one delay for all slots: the largest set in the spec.
+          IAM does not return this value.
+      OutboundSignerConfig.X509.Enabled:
+        append: |
+          Enables or disables X.509 signing for every slot at once. Unset
+          means enabled when signers is set.

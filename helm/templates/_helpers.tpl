@@ -70,6 +70,14 @@ rules:
   - list
   - watch
 - apiGroups:
+  - acmpca.services.k8s.aws
+  resources:
+  - certificateauthorities
+  - certificateauthorities/status
+  verbs:
+  - get
+  - list
+- apiGroups:
   - iam.services.k8s.aws
   resources:
   - groups
@@ -79,6 +87,8 @@ rules:
   - roles
   - servicelinkedroles
   - users
+  - workloadidentityproviders
+  - workloadidentitytemplates
   verbs:
   - create
   - delete
@@ -97,6 +107,8 @@ rules:
   - roles/status
   - servicelinkedroles/status
   - users/status
+  - workloadidentityproviders/status
+  - workloadidentitytemplates/status
   verbs:
   - get
   - patch

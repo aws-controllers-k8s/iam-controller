@@ -9,3 +9,5 @@ resources:
   - bases/iam.services.k8s.aws_roles.yaml
   - bases/iam.services.k8s.aws_servicelinkedroles.yaml
   - bases/iam.services.k8s.aws_users.yaml
+  - bases/iam.services.k8s.aws_workloadidentityproviders.yaml
+  - bases/iam.services.k8s.aws_workloadidentitytemplates.yaml
