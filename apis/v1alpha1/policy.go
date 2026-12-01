@@ -24,8 +24,10 @@ import (
 //
 // Contains information about a managed policy.
 //
-// This data type is used as a response element in the CreatePolicy, GetPolicy,
-// and ListPolicies operations.
+// This data type is used as a response element in the CreatePolicy (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreatePolicy.html),
+// GetPolicy (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetPolicy.html),
+// and ListPolicies (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListPolicies.html)
+// operations.
 //
 // For more information about managed policies, refer to Managed policies and
 // inline policies (https://docs.aws.amazon.com/IAM/latest/UserGuide/policies-managed-vs-inline.html)

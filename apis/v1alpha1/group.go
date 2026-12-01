@@ -26,11 +26,11 @@ import (
 //
 // This data type is used as a response element in the following operations:
 //
-//   - CreateGroup
+//   - CreateGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateGroup.html)
 //
-//   - GetGroup
+//   - GetGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetGroup.html)
 //
-//   - ListGroups
+//   - ListGroups (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListGroups.html)
 type GroupSpec struct {
 	InlinePolicies map[string]*string `json:"inlinePolicies,omitempty"`
 	// The name of the group to create. Do not include the path in this value.

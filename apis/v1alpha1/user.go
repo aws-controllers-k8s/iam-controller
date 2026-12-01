@@ -26,11 +26,11 @@ import (
 //
 // This data type is used as a response element in the following operations:
 //
-//   - CreateUser
+//   - CreateUser (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateUser.html)
 //
-//   - GetUser
+//   - GetUser (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetUser.html)
 //
-//   - ListUsers
+//   - ListUsers (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListUsers.html)
 type UserSpec struct {
 	InlinePolicies map[string]*string `json:"inlinePolicies,omitempty"`
 	// The name of the user to create.
@@ -119,7 +119,9 @@ type UserStatus struct {
 	// user does not currently have a password but had one in the past, then this
 	// field contains the date and time the most recent password was used.
 	//
-	// This value is returned only in the GetUser and ListUsers operations.
+	// This value is returned only in the GetUser (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetUser.html)
+	// and ListUsers (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListUsers.html)
+	// operations.
 	// +kubebuilder:validation:Optional
 	PasswordLastUsed *metav1.Time `json:"passwordLastUsed,omitempty"`
 	// The stable and unique string identifying the user. For more information about

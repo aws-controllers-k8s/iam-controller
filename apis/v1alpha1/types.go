@@ -32,6 +32,7 @@ var (
 // user within the reported Organizations entity.
 //
 // This data type is a response element in the GetOrganizationsAccessReport
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetOrganizationsAccessReport.html)
 // operation.
 type AccessDetail struct {
 	LastAuthenticatedTime *metav1.Time `json:"lastAuthenticatedTime,omitempty"`
@@ -40,10 +41,12 @@ type AccessDetail struct {
 
 // Contains information about an Amazon Web Services access key.
 //
-// This data type is used as a response element in the CreateAccessKey and ListAccessKeys
+// This data type is used as a response element in the CreateAccessKey (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateAccessKey.html)
+// and ListAccessKeys (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAccessKeys.html)
 // operations.
 //
-// The SecretAccessKey value is returned only in response to CreateAccessKey.
+// The SecretAccessKey value is returned only in response to CreateAccessKey
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateAccessKey.html).
 // You can get a secret access key only when you first create an access key;
 // you cannot recover the secret access key later. If you lose a secret access
 // key, you must create a new access key.
@@ -56,6 +59,7 @@ type AccessKey struct {
 // was used since IAM began tracking this information on April 22, 2015.
 //
 // This data type is used as a response element in the GetAccessKeyLastUsed
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccessKeyLastUsed.html)
 // operation.
 type AccessKeyLastUsed struct {
 	LastUsedDate *metav1.Time `json:"lastUsedDate,omitempty"`
@@ -66,7 +70,8 @@ type AccessKeyLastUsed struct {
 // Contains information about an Amazon Web Services access key, without its
 // secret key.
 //
-// This data type is used as a response element in the ListAccessKeys operation.
+// This data type is used as a response element in the ListAccessKeys (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAccessKeys.html)
+// operation.
 type AccessKeyMetadata struct {
 	CreateDate *metav1.Time `json:"createDate,omitempty"`
 	UserName   *string      `json:"userName,omitempty"`
@@ -93,8 +98,11 @@ type AttachedPermissionsBoundary struct {
 // Contains information about an attached policy.
 //
 // An attached policy is a managed policy that has been attached to a user,
-// group, or role. This data type is used as a response element in the ListAttachedGroupPolicies,
-// ListAttachedRolePolicies, ListAttachedUserPolicies, and GetAccountAuthorizationDetails
+// group, or role. This data type is used as a response element in the ListAttachedGroupPolicies
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAttachedGroupPolicies.html),
+// ListAttachedRolePolicies (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAttachedRolePolicies.html),
+// ListAttachedUserPolicies (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAttachedUserPolicies.html),
+// and GetAccountAuthorizationDetails (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operations.
 //
 // For more information about managed policies, refer to Managed policies and
@@ -110,11 +118,101 @@ type AttachedPolicy struct {
 	PolicyName *string `json:"policyName,omitempty"`
 }
 
+// Contains the trusted identity propagation context provider configuration
+// for a SAML or OpenID Connect (OIDC) identity provider. The context provider
+// defines how the subject is derived and how keys from the external identity
+// provider's assertion or token are mapped into trusted context keys.
+//
+// This data type is used as a request parameter in the CreateOpenIDConnectProvider
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateOpenIDConnectProvider.html),
+// UpdateOpenIDConnectProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_UpdateOpenIDConnectProvider.html),
+// CreateSAMLProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateSAMLProvider.html),
+// and UpdateSAMLProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_UpdateSAMLProvider.html)
+// operations, and as a response element in the GetOpenIDConnectProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetOpenIDConnectProvider.html)
+// and GetSAMLProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetSAMLProvider.html)
+// operations.
+type ContextProvider struct {
+	// Contains a list of source-to-target key mappings for a trusted identity propagation
+	// context provider. The list can contain from 0 to 10 ContextProviderKeyDefinition
+	// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ContextProviderKeyDefinition.html)
+	// values.
+	KeyDefinitionList []*ContextProviderKeyDefinition `json:"keyDefinitionList,omitempty"`
+	// Contains a source key for a trusted identity propagation context provider.
+	// The value can be from 1 to 128 characters in length.
+	//
+	// The key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single
+	// spaces, and the following characters: _ . : / = + - @ #. It can't start or
+	// end with a space or contain two spaces in a row.
+	SubjectSourceKey *string `json:"subjectSourceKey,omitempty"`
+	// Contains a source key for a trusted identity propagation context provider.
+	// The value can be from 1 to 128 characters in length.
+	//
+	// The key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single
+	// spaces, and the following characters: _ . : / = + - @ #. It can't start or
+	// end with a space or contain two spaces in a row.
+	SubjectTypeSourceKey *string `json:"subjectTypeSourceKey,omitempty"`
+	// Contains a static subject type value for a trusted identity propagation context
+	// provider, such as user or workload. The value can be from 0 to 128 characters
+	// in length. An empty value indicates that no static subject type is set.
+	SubjectTypeValue *string `json:"subjectTypeValue,omitempty"`
+}
+
+// Defines a single mapping from a source key in the external identity provider's
+// assertion or token to a target trusted context key.
+//
+// This data type is used as a member of the ContextProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ContextProvider.html)
+// data type.
+type ContextProviderKeyDefinition struct {
+	// Contains a source key for a trusted identity propagation context provider.
+	// The value can be from 1 to 128 characters in length.
+	//
+	// The key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single
+	// spaces, and the following characters: _ . : / = + - @ #. It can't start or
+	// end with a space or contain two spaces in a row.
+	SourceKey *string `json:"sourceKey,omitempty"`
+	// Contains a target trusted context key for a trusted identity propagation
+	// context provider. The value can be from 1 to 128 characters in length.
+	//
+	// The key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single
+	// spaces, and the following characters: _ . : / = + - @ #. It can't start or
+	// end with a space or contain two spaces in a row.
+	TargetKey *string `json:"targetKey,omitempty"`
+}
+
+// Contains information about the permissions being delegated in a delegation
+// request.
+type DelegationPermission struct {
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	PolicyTemplateARN *string `json:"policyTemplateARN,omitempty"`
+}
+
+// Contains information about a delegation request, including its status, permissions,
+// and associated metadata.
+type DelegationRequest struct {
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	ApproverID      *string      `json:"approverID,omitempty"`
+	CreateDate      *metav1.Time `json:"createDate,omitempty"`
+	ExpirationTime  *metav1.Time `json:"expirationTime,omitempty"`
+	OnlySendByOwner *bool        `json:"onlySendByOwner,omitempty"`
+	OwnerAccountID  *string      `json:"ownerAccountID,omitempty"`
+	RequestorID     *string      `json:"requestorID,omitempty"`
+	UpdatedTime     *metav1.Time `json:"updatedTime,omitempty"`
+}
+
 // An object that contains details about when the IAM entities (users or roles)
 // were last used in an attempt to access the specified Amazon Web Services
 // service.
 //
 // This data type is a response element in the GetServiceLastAccessedDetailsWithEntities
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetServiceLastAccessedDetailsWithEntities.html)
 // operation.
 type EntityDetails struct {
 	LastAuthenticated *metav1.Time `json:"lastAuthenticated,omitempty"`
@@ -122,7 +220,8 @@ type EntityDetails struct {
 
 // Contains details about the specified entity (user or role).
 //
-// This data type is an element of the EntityDetails object.
+// This data type is an element of the EntityDetails (https://docs.aws.amazon.com/IAM/latest/APIReference/API_EntityDetails.html)
+// object.
 type EntityInfo struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
 	// Services resources.
@@ -137,8 +236,10 @@ type EntityInfo struct {
 
 // Contains information about the reason that the operation failed.
 //
-// This data type is used as a response element in the GetOrganizationsAccessReport,
-// GetServiceLastAccessedDetails, and GetServiceLastAccessedDetailsWithEntities
+// This data type is used as a response element in the GetOrganizationsAccessReport
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetOrganizationsAccessReport.html),
+// GetServiceLastAccessedDetails (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetServiceLastAccessedDetails.html),
+// and GetServiceLastAccessedDetailsWithEntities (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetServiceLastAccessedDetailsWithEntities.html)
 // operations.
 type ErrorDetails struct {
 	Code    *string `json:"code,omitempty"`
@@ -148,6 +249,7 @@ type ErrorDetails struct {
 // Contains information about an IAM group, including all of the group's policies.
 //
 // This data type is used as a response element in the GetAccountAuthorizationDetails
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operation.
 type GroupDetail struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
@@ -166,11 +268,11 @@ type GroupDetail struct {
 //
 // This data type is used as a response element in the following operations:
 //
-//   - CreateGroup
+//   - CreateGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateGroup.html)
 //
-//   - GetGroup
+//   - GetGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetGroup.html)
 //
-//   - ListGroups
+//   - ListGroups (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListGroups.html)
 type Group_SDK struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
 	// Services resources.
@@ -184,17 +286,33 @@ type Group_SDK struct {
 	Path       *string      `json:"path,omitempty"`
 }
 
+// Contains an inline policy template that the service embeds in roles that
+// you create from a role template.
+type InlinePolicy struct {
+	PolicyDocument *string `json:"policyDocument,omitempty"`
+	PolicyName     *string `json:"policyName,omitempty"`
+}
+
+// Identifies one or more inline policies that are embedded in IAM users, groups,
+// or roles, by the name of the policy together with the type and name of the
+// entity that it is attached to. Wildcard characters in the entity name can
+// match multiple entities, so a single identifier can select more than one
+// attached inline policy.
+type InlinePolicyIdentifierType struct {
+	PolicyName *string `json:"policyName,omitempty"`
+}
+
 // Contains information about an instance profile.
 //
 // This data type is used as a response element in the following operations:
 //
-//   - CreateInstanceProfile
+//   - CreateInstanceProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateInstanceProfile.html)
 //
-//   - GetInstanceProfile
+//   - GetInstanceProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetInstanceProfile.html)
 //
-//   - ListInstanceProfiles
+//   - ListInstanceProfiles (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListInstanceProfiles.html)
 //
-//   - ListInstanceProfilesForRole
+//   - ListInstanceProfilesForRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListInstanceProfilesForRole.html)
 type InstanceProfile_SDK struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
 	// Services resources.
@@ -211,17 +329,22 @@ type InstanceProfile_SDK struct {
 
 // Contains the user name and password create date for a user.
 //
-// This data type is used as a response element in the CreateLoginProfile and
-// GetLoginProfile operations.
+// This data type is used as a response element in the CreateLoginProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html)
+// and GetLoginProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetLoginProfile.html)
+// operations.
 type LoginProfile struct {
-	CreateDate            *metav1.Time `json:"createDate,omitempty"`
-	PasswordResetRequired *bool        `json:"passwordResetRequired,omitempty"`
-	UserName              *string      `json:"userName,omitempty"`
+	CreateDate *metav1.Time `json:"createDate,omitempty"`
+	// A maximum sign-in session duration in seconds. Valid values range from 3600
+	// through 7776000, inclusive. This type is distinct from roleMaxSessionDurationType.
+	MaxSigninSessionDuration *int64  `json:"maxSigninSessionDuration,omitempty"`
+	PasswordResetRequired    *bool   `json:"passwordResetRequired,omitempty"`
+	UserName                 *string `json:"userName,omitempty"`
 }
 
 // Contains information about an MFA device.
 //
-// This data type is used as a response element in the ListMFADevices operation.
+// This data type is used as a response element in the ListMFADevices (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListMFADevices.html)
+// operation.
 type MFADevice struct {
 	EnableDate *metav1.Time `json:"enableDate,omitempty"`
 	UserName   *string      `json:"userName,omitempty"`
@@ -232,6 +355,7 @@ type MFADevice struct {
 // that the policy is attached to.
 //
 // This data type is used as a response element in the GetAccountAuthorizationDetails
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operation.
 //
 // For more information about managed policies, see Managed policies and inline
@@ -263,7 +387,8 @@ type OpenIDConnectProviderListEntry struct {
 	//
 	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
 	// in the Amazon Web Services General Reference.
-	ARN *string `json:"arn,omitempty"`
+	ARN                                 *string `json:"arn,omitempty"`
+	IsTrustedIdentityPropagationEnabled *bool   `json:"isTrustedIdentityPropagationEnabled,omitempty"`
 }
 
 // Contains information about the effect that Organizations has on a policy
@@ -272,13 +397,22 @@ type OrganizationsDecisionDetail struct {
 	AllowedByOrganizations *bool `json:"allowedByOrganizations,omitempty"`
 }
 
+// Defines a parameter that a role template accepts. You supply values for these
+// parameters when you create a role with AcquireRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_AcquireRole.html).
+type ParameterDefinition struct {
+	Immutable  *bool `json:"immutable,omitempty"`
+	IsRequired *bool `json:"isRequired,omitempty"`
+}
+
 // Contains information about the account password policy.
 //
 // This data type is used as a response element in the GetAccountPasswordPolicy
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountPasswordPolicy.html)
 // operation.
 type PasswordPolicy struct {
 	AllowUsersToChangePassword *bool `json:"allowUsersToChangePassword,omitempty"`
 	ExpirePasswords            *bool `json:"expirePasswords,omitempty"`
+	HardExpiry                 *bool `json:"hardExpiry,omitempty"`
 	RequireLowercaseCharacters *bool `json:"requireLowercaseCharacters,omitempty"`
 	RequireNumbers             *bool `json:"requireNumbers,omitempty"`
 	RequireSymbols             *bool `json:"requireSymbols,omitempty"`
@@ -294,6 +428,7 @@ type PermissionsBoundaryDecisionDetail struct {
 // Contains information about an IAM policy, including the policy document.
 //
 // This data type is used as a response element in the GetAccountAuthorizationDetails
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operation.
 type PolicyDetail struct {
 	PolicyDocument *string `json:"policyDocument,omitempty"`
@@ -304,6 +439,7 @@ type PolicyDetail struct {
 // specified identity (user, group, or role).
 //
 // This data type is an element of the ListPoliciesGrantingServiceAccessEntry
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListPoliciesGrantingServiceAccessEntry.html)
 // object.
 type PolicyGrantingServiceAccess struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
@@ -318,6 +454,7 @@ type PolicyGrantingServiceAccess struct {
 // Contains information about a group that a managed policy is attached to.
 //
 // This data type is used as a response element in the ListEntitiesForPolicy
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListEntitiesForPolicy.html)
 // operation.
 //
 // For more information about managed policies, refer to Managed policies and
@@ -328,9 +465,23 @@ type PolicyGroup struct {
 	GroupName *string `json:"groupName,omitempty"`
 }
 
+// Identifies one or more policies as a union type. Specify exactly one of PolicyType,
+// PolicyArn, or InlinePolicyIdentifier to identify policies by their type,
+// by Amazon Resource Name (ARN), or by the name of an inline policy and the
+// entity it is attached to.
+type PolicyIdentifier struct {
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	PolicyARN *string `json:"policyARN,omitempty"`
+}
+
 // Contains information about a role that a managed policy is attached to.
 //
 // This data type is used as a response element in the ListEntitiesForPolicy
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListEntitiesForPolicy.html)
 // operation.
 //
 // For more information about managed policies, refer to Managed policies and
@@ -344,6 +495,7 @@ type PolicyRole struct {
 // Contains information about a user that a managed policy is attached to.
 //
 // This data type is used as a response element in the ListEntitiesForPolicy
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListEntitiesForPolicy.html)
 // operation.
 //
 // For more information about managed policies, refer to Managed policies and
@@ -356,8 +508,10 @@ type PolicyUser struct {
 
 // Contains information about a version of a managed policy.
 //
-// This data type is used as a response element in the CreatePolicyVersion,
-// GetPolicyVersion, ListPolicyVersions, and GetAccountAuthorizationDetails
+// This data type is used as a response element in the CreatePolicyVersion (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreatePolicyVersion.html),
+// GetPolicyVersion (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetPolicyVersion.html),
+// ListPolicyVersions (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListPolicyVersions.html),
+// and GetAccountAuthorizationDetails (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operations.
 //
 // For more information about managed policies, refer to Managed policies and
@@ -372,8 +526,10 @@ type PolicyVersion struct {
 
 // Contains information about a managed policy.
 //
-// This data type is used as a response element in the CreatePolicy, GetPolicy,
-// and ListPolicies operations.
+// This data type is used as a response element in the CreatePolicy (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreatePolicy.html),
+// GetPolicy (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetPolicy.html),
+// and ListPolicies (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListPolicies.html)
+// operations.
 //
 // For more information about managed policies, refer to Managed policies and
 // inline policies (https://docs.aws.amazon.com/IAM/latest/UserGuide/policies-managed-vs-inline.html)
@@ -401,6 +557,7 @@ type Policy_SDK struct {
 // Contains information about an IAM role, including all of the role's policies.
 //
 // This data type is used as a response element in the GetAccountAuthorizationDetails
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operation.
 type RoleDetail struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
@@ -432,7 +589,8 @@ type RoleDetail struct {
 	// Regions where data is tracked (https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_access-advisor.html#access-advisor_tracking-period)
 	// in the IAM user Guide.
 	//
-	// This data type is returned as a response element in the GetRole and GetAccountAuthorizationDetails
+	// This data type is returned as a response element in the GetRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetRole.html)
+	// and GetAccountAuthorizationDetails (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 	// operations.
 	RoleLastUsed *RoleLastUsed `json:"roleLastUsed,omitempty"`
 	RoleName     *string       `json:"roleName,omitempty"`
@@ -447,11 +605,39 @@ type RoleDetail struct {
 // Regions where data is tracked (https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_access-advisor.html#access-advisor_tracking-period)
 // in the IAM user Guide.
 //
-// This data type is returned as a response element in the GetRole and GetAccountAuthorizationDetails
+// This data type is returned as a response element in the GetRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetRole.html)
+// and GetAccountAuthorizationDetails (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operations.
 type RoleLastUsed struct {
 	LastUsedDate *metav1.Time `json:"lastUsedDate,omitempty"`
 	Region       *string      `json:"region,omitempty"`
+}
+
+// Contains information about a version of an IAM role template, including the
+// configuration that is used to create roles with AcquireRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_AcquireRole.html).
+// This structure is returned as a response element by the GetRoleTemplateVersion
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetRoleTemplateVersion.html)
+// operation.
+type RoleTemplateVersion struct {
+	AssumeRolePolicyDocumentTemplate *string      `json:"assumeRolePolicyDocumentTemplate,omitempty"`
+	CreateTimestamp                  *metav1.Time `json:"createTimestamp,omitempty"`
+	Enabled                          *bool        `json:"enabled,omitempty"`
+	MaxSessionDuration               *int64       `json:"maxSessionDuration,omitempty"`
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	PermissionBoundaryARN *string `json:"permissionBoundaryARN,omitempty"`
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	TemplateARN       *string      `json:"templateARN,omitempty"`
+	TemplateVersionID *string      `json:"templateVersionID,omitempty"`
+	UpdateTimestamp   *metav1.Time `json:"updateTimestamp,omitempty"`
+	VersionEnabled    *bool        `json:"versionEnabled,omitempty"`
 }
 
 // Contains information about an IAM role. This structure is returned as a response
@@ -486,11 +672,20 @@ type Role_SDK struct {
 	// Regions where data is tracked (https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_access-advisor.html#access-advisor_tracking-period)
 	// in the IAM user Guide.
 	//
-	// This data type is returned as a response element in the GetRole and GetAccountAuthorizationDetails
+	// This data type is returned as a response element in the GetRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetRole.html)
+	// and GetAccountAuthorizationDetails (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 	// operations.
 	RoleLastUsed *RoleLastUsed `json:"roleLastUsed,omitempty"`
 	RoleName     *string       `json:"roleName,omitempty"`
 	Tags         []*Tag        `json:"tags,omitempty"`
+}
+
+// Contains the private keys for the SAML provider.
+//
+// This data type is used as a response element in the GetSAMLProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetSAMLProvider.html)
+// operation.
+type SAMLPrivateKey struct {
+	Timestamp *metav1.Time `json:"timestamp,omitempty"`
 }
 
 // Contains the list of SAML providers for this account.
@@ -500,14 +695,16 @@ type SAMLProviderListEntry struct {
 	//
 	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
 	// in the Amazon Web Services General Reference.
-	ARN        *string      `json:"arn,omitempty"`
-	CreateDate *metav1.Time `json:"createDate,omitempty"`
-	ValidUntil *metav1.Time `json:"validUntil,omitempty"`
+	ARN                                 *string      `json:"arn,omitempty"`
+	CreateDate                          *metav1.Time `json:"createDate,omitempty"`
+	IsTrustedIdentityPropagationEnabled *bool        `json:"isTrustedIdentityPropagationEnabled,omitempty"`
+	ValidUntil                          *metav1.Time `json:"validUntil,omitempty"`
 }
 
 // Contains information about an SSH public key.
 //
-// This data type is used as a response element in the GetSSHPublicKey and UploadSSHPublicKey
+// This data type is used as a response element in the GetSSHPublicKey (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetSSHPublicKey.html)
+// and UploadSSHPublicKey (https://docs.aws.amazon.com/IAM/latest/APIReference/API_UploadSSHPublicKey.html)
 // operations.
 type SSHPublicKey struct {
 	UploadDate *metav1.Time `json:"uploadDate,omitempty"`
@@ -516,7 +713,8 @@ type SSHPublicKey struct {
 
 // Contains information about an SSH public key, without the key's body or fingerprint.
 //
-// This data type is used as a response element in the ListSSHPublicKeys operation.
+// This data type is used as a response element in the ListSSHPublicKeys (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListSSHPublicKeys.html)
+// operation.
 type SSHPublicKeyMetadata struct {
 	UploadDate *metav1.Time `json:"uploadDate,omitempty"`
 	UserName   *string      `json:"userName,omitempty"`
@@ -525,6 +723,7 @@ type SSHPublicKeyMetadata struct {
 // Contains information about a server certificate.
 //
 // This data type is used as a response element in the GetServerCertificate
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetServerCertificate.html)
 // operation.
 type ServerCertificate struct {
 	Tags []*Tag `json:"tags,omitempty"`
@@ -534,7 +733,9 @@ type ServerCertificate struct {
 // certificate chain, and private key.
 //
 // This data type is used as a response element in the UploadServerCertificate
-// and ListServerCertificates operations.
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_UploadServerCertificate.html)
+// and ListServerCertificates (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListServerCertificates.html)
+// operations.
 type ServerCertificateMetadata struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
 	// Services resources.
@@ -551,6 +752,7 @@ type ServerCertificateMetadata struct {
 // Contains details about the most recent attempt to access the service.
 //
 // This data type is used as a response element in the GetServiceLastAccessedDetails
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetServiceLastAccessedDetails.html)
 // operation.
 type ServiceLastAccessed struct {
 	LastAuthenticated *metav1.Time `json:"lastAuthenticated,omitempty"`
@@ -565,23 +767,37 @@ type ServiceLastAccessed struct {
 
 // Contains the details of a service-specific credential.
 type ServiceSpecificCredential struct {
-	CreateDate *metav1.Time `json:"createDate,omitempty"`
-	UserName   *string      `json:"userName,omitempty"`
+	CreateDate     *metav1.Time `json:"createDate,omitempty"`
+	ExpirationDate *metav1.Time `json:"expirationDate,omitempty"`
+	UserName       *string      `json:"userName,omitempty"`
 }
 
 // Contains additional details about a service-specific credential.
 type ServiceSpecificCredentialMetadata struct {
-	CreateDate *metav1.Time `json:"createDate,omitempty"`
-	UserName   *string      `json:"userName,omitempty"`
+	CreateDate     *metav1.Time `json:"createDate,omitempty"`
+	ExpirationDate *metav1.Time `json:"expirationDate,omitempty"`
+	UserName       *string      `json:"userName,omitempty"`
 }
 
 // Contains information about an X.509 signing certificate.
 //
 // This data type is used as a response element in the UploadSigningCertificate
-// and ListSigningCertificates operations.
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_UploadSigningCertificate.html)
+// and ListSigningCertificates (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListSigningCertificates.html)
+// operations.
 type SigningCertificate struct {
 	UploadDate *metav1.Time `json:"uploadDate,omitempty"`
 	UserName   *string      `json:"userName,omitempty"`
+}
+
+// Contains information about the role template that a role was created from.
+type SourceRoleTemplate struct {
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	TemplateARN *string `json:"templateARN,omitempty"`
 }
 
 // A structure that represents user-provided metadata that can be associated
@@ -597,6 +813,7 @@ type Tag struct {
 // the service.
 //
 // This data type is used as a response element in the GetServiceLastAccessedDetails
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetServiceLastAccessedDetails.html)
 // operation.
 type TrackedActionLastAccessed struct {
 	ActionName *string `json:"actionName,omitempty"`
@@ -614,6 +831,7 @@ type TrackedActionLastAccessed struct {
 // and all the IAM groups the user is in.
 //
 // This data type is used as a response element in the GetAccountAuthorizationDetails
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountAuthorizationDetails.html)
 // operation.
 type UserDetail struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
@@ -642,11 +860,11 @@ type UserDetail struct {
 //
 // This data type is used as a response element in the following operations:
 //
-//   - CreateUser
+//   - CreateUser (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateUser.html)
 //
-//   - GetUser
+//   - GetUser (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetUser.html)
 //
-//   - ListUsers
+//   - ListUsers (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListUsers.html)
 type User_SDK struct {
 	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
 	// Services resources.
@@ -679,10 +897,309 @@ type VirtualMFADevice struct {
 	//
 	// This data type is used as a response element in the following operations:
 	//
-	//    * CreateUser
+	//    * CreateUser (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateUser.html)
 	//
-	//    * GetUser
+	//    * GetUser (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetUser.html)
 	//
-	//    * ListUsers
+	//    * ListUsers (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListUsers.html)
 	User *User_SDK `json:"user,omitempty"`
+}
+
+// Contains the read-only form of one JWT outbound signer, as reported in the
+// Jwt member of a WorkloadIdentityOutboundSigners (https://docs.aws.amazon.com/IAM/latest/APIReference/API_WorkloadIdentityOutboundSigners.html)
+// object.
+//
+// IAM creates these keys with the provider and rotates them on its own schedule,
+// so you attach nothing here. What you read back is which algorithm each key
+// signs under, and since when.
+//
+// This data type carries no status and no retirement times, unlike the X.509
+// signer detail, because these keys are never disabled, deleted or scheduled
+// to stop. Every key reported is signing.
+type WorkloadIdentityJWTOutboundSignerDetail struct {
+	// Contains the configuration of an IAM-managed JWT signing key.
+	Configuration    *WorkloadIdentityJWTSignerConfiguration `json:"configuration,omitempty"`
+	SigningAlgorithm *string                                 `json:"signingAlgorithm,omitempty"`
+	StartSigningTime *metav1.Time                            `json:"startSigningTime,omitempty"`
+}
+
+// Contains the configuration of an IAM-managed JWT signing key.
+type WorkloadIdentityJWTSignerConfiguration struct {
+	KeyAlgorithm *string `json:"keyAlgorithm,omitempty"`
+}
+
+// Custom ACK type for WorkloadIdentityOutboundSignerConfig
+type WorkloadIdentityOutboundSignerConfig struct {
+	// X.509 outbound signers. When neither enabled nor signers is set,
+	// the controller leaves the provider's X.509 signers alone.
+	X509 *WorkloadIdentityX509SignerConfig `json:"x509,omitempty"`
+}
+
+// Contains the certificate authority of an X.509 outbound signer, as you specify
+// it on the CreateWorkloadIdentityProviderOutboundSigner (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateWorkloadIdentityProviderOutboundSigner.html),
+// UpdateWorkloadIdentityProviderOutboundSigner (https://docs.aws.amazon.com/IAM/latest/APIReference/API_UpdateWorkloadIdentityProviderOutboundSigner.html)
+// and DeleteWorkloadIdentityProviderOutboundSigner (https://docs.aws.amazon.com/IAM/latest/APIReference/API_DeleteWorkloadIdentityProviderOutboundSigner.html)
+// operations.
+//
+// This data type is a union, and X509 is its only member. There is no JWT member,
+// because IAM manages JWT signing keys itself.
+type WorkloadIdentityOutboundSignerConfiguration struct {
+	// Contains an Amazon Web Services Private CA certificate authority, identified
+	// by its ID and its owning account.
+	X509 *WorkloadIdentityPrivateCa `json:"x509,omitempty"`
+}
+
+// Contains the authority of a listed outbound signer.
+//
+// This data type is a union: only one member is set, and SignerType on the
+// enclosing WorkloadIdentityOutboundSignerSummary (https://docs.aws.amazon.com/IAM/latest/APIReference/API_WorkloadIdentityOutboundSignerSummary.html)
+// says which one.
+type WorkloadIdentityOutboundSignerDetailConfiguration struct {
+	// Contains the configuration of an IAM-managed JWT signing key.
+	JWT *WorkloadIdentityJWTSignerConfiguration `json:"jwt,omitempty"`
+	// Contains an Amazon Web Services Private CA certificate authority, identified
+	// by its ID and its owning account.
+	X509 *WorkloadIdentityPrivateCa `json:"x509,omitempty"`
+}
+
+// Contains information about one outbound signer of a workload identity provider.
+//
+// This data type is used as a response element in the ListWorkloadIdentityProviderOutboundSigners
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListWorkloadIdentityProviderOutboundSigners.html)
+// operation. It is the flat form of what WorkloadIdentityOutboundSigners (https://docs.aws.amazon.com/IAM/latest/APIReference/API_WorkloadIdentityOutboundSigners.html)
+// reports per credential format, so SignerType tells you an entry's format
+// and which member of Configuration is set.
+type WorkloadIdentityOutboundSignerSummary struct {
+	DiscoveryExpirationTime *metav1.Time `json:"discoveryExpirationTime,omitempty"`
+	EndSigningTime          *metav1.Time `json:"endSigningTime,omitempty"`
+	SigningAlgorithm        *string      `json:"signingAlgorithm,omitempty"`
+	StartSigningTime        *metav1.Time `json:"startSigningTime,omitempty"`
+	Status                  *string      `json:"status,omitempty"`
+}
+
+// Contains a workload identity provider's outbound signing material. An outbound
+// signer is the signing authority a provider uses to issue credentials of one
+// format.
+//
+// This data type is used as a response element in the CreateWorkloadIdentityProvider
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateWorkloadIdentityProvider.html)
+// and GetWorkloadIdentityProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetWorkloadIdentityProvider.html)
+// operations. None of the outbound signer operations returns it.
+//
+// The two format members are named X509 and Jwt, after the credential the signers
+// under them issue, and they are spelled the way the SignerType enumeration
+// spells them. A format with no signer reports an empty list, a format in the
+// middle of a rotation reports both entries, and retired entries are omitted.
+// There is one OidcIssuerUri and one BundleEndpointUrl per provider, covering
+// every signer reported here.
+type WorkloadIdentityOutboundSigners struct {
+	BundleEndpointURL *string                                     `json:"bundleEndpointURL,omitempty"`
+	JWT               []*WorkloadIdentityJWTOutboundSignerDetail  `json:"jwt,omitempty"`
+	OIDCIssuerURI     *string                                     `json:"oidcIssuerURI,omitempty"`
+	X509              []*WorkloadIdentityX509OutboundSignerDetail `json:"x509,omitempty"`
+}
+
+// Contains an Amazon Web Services Private CA certificate authority, identified
+// by its ID and its owning account.
+type WorkloadIdentityPrivateCa struct {
+	AccountID              *string `json:"accountID,omitempty"`
+	CertificateAuthorityID *string `json:"certificateAuthorityID,omitempty"`
+}
+
+// Contains information about one workload identity provider. This data type
+// is used as a response element in the ListWorkloadIdentityProviders (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListWorkloadIdentityProviders.html)
+// operation.
+//
+// The entry is trimmed for enumeration, so a principal that is granted the
+// list operation does not thereby read every provider's full configuration.
+// To read a provider whole, call GetWorkloadIdentityProvider (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetWorkloadIdentityProvider.html).
+type WorkloadIdentityProviderListEntry struct {
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	ARN        *string      `json:"arn,omitempty"`
+	CreateDate *metav1.Time `json:"createDate,omitempty"`
+	// Contains the description of a workload identity provider.
+	Description *string `json:"description,omitempty"`
+	ProviderID  *string `json:"providerID,omitempty"`
+	// Contains the friendly name of a workload identity provider.
+	//
+	// The name must be unique within the collection the provider is created in,
+	// and it becomes the resource name segment of the provider's Amazon Resource
+	// Name (ARN).
+	ProviderName *string `json:"providerName,omitempty"`
+	// Contains the scope a workload identity provider is created at, which is fixed
+	// at creation. ACCOUNT is your account and ORGANIZATION is your organization.
+	ResourceScope *string `json:"resourceScope,omitempty"`
+	// Contains the naming scheme of the identifiers minted under a workload identity
+	// provider.
+	//
+	//    * SPIFFE – Renders the identifier in the form defined by SPIFFE (Secure
+	//    Production Identity Framework For Everyone), an open standard for workload
+	//    identity, rooted at the provider's WorkloadIdentityDomain.
+	//
+	//    * NONE – Renders the path alone, with neither the spiffe:// prefix nor
+	//    the domain.
+	Scheme *string `json:"scheme,omitempty"`
+	// Contains the domain that roots the identifiers minted under a workload identity
+	// provider.
+	//
+	// The value is a sequence of lowercase DNS labels separated by dots, for example
+	// example.org.
+	WorkloadIdentityDomain *string `json:"workloadIdentityDomain,omitempty"`
+}
+
+// Contains one entry of the ReplacementValues map of a WorkloadIdentityTemplateDefinitionType
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_WorkloadIdentityTemplateDefinitionType.html)
+// object.
+type WorkloadIdentityReplacementValueEntry struct {
+	// Contains the values that one entry of a template definition's ReplacementValues
+	// map supplies.
+	Values []*string `json:"values,omitempty"`
+}
+
+// Names a service-owned template definition and carries only the values that
+// definition leaves open.
+//
+// This data type is used as a request parameter in the CreateWorkloadIdentityTemplate
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateWorkloadIdentityTemplate.html)
+// operation, where supplying it selects the template definition mode. In that
+// mode the service renders PathPattern and AttestationPolicy from the definition,
+// so you author neither.
+//
+// There is no Tags member here. Tags are the request's top-level Tags parameter
+// in both modes, as on every other create operation, so a definition carries
+// only the values it leaves open and ReplacementValues is never a channel for
+// tags.
+type WorkloadIdentityTemplateDefinitionType struct {
+	// Contains the values you supply to a service-owned template definition, keyed
+	// by the name the definition gives each one.
+	//
+	// Keys are plain strings with no declared constraints, and each value is a
+	// WorkloadIdentityReplacementValueEntry (https://docs.aws.amazon.com/IAM/latest/APIReference/API_WorkloadIdentityReplacementValueEntry.html)
+	// object.
+	ReplacementValues map[string]*WorkloadIdentityReplacementValueEntry `json:"replacementValues,omitempty"`
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	TemplateDefinitionARN *string `json:"templateDefinitionARN,omitempty"`
+}
+
+// Contains information about one workload identity template, as the template
+// appears on a ListWorkloadIdentityTemplates (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListWorkloadIdentityTemplates.html)
+// page.
+//
+// The summary does not carry the attestation policy or the tags. Both are read
+// through their own operations, GetWorkloadIdentityTemplateAttestationPolicy
+// (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetWorkloadIdentityTemplateAttestationPolicy.html)
+// and ListWorkloadIdentityTemplateTags (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListWorkloadIdentityTemplateTags.html).
+type WorkloadIdentityTemplateSummary struct {
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	ARN        *string      `json:"arn,omitempty"`
+	CreateDate *metav1.Time `json:"createDate,omitempty"`
+	// Contains the description of a workload identity or of a workload identity
+	// template.
+	Description *string `json:"description,omitempty"`
+	// Contains the name of a workload identity template.
+	//
+	// The name is the leaf of the template's own resource Amazon Resource Name
+	// (ARN), and it does not appear in any rendered workload identifier.
+	Name *string `json:"name,omitempty"`
+	// Contains the pattern that a workload identity template renders workload identifiers
+	// from.
+	//
+	// The value is slash-delimited segments with no leading slash, no trailing
+	// slash and no empty segment. Each segment is either a plain literal or exactly
+	// one whole placeholder, never a mix of the two, and at least one placeholder
+	// is required. A placeholder is an attestation context key wrapped in braces,
+	// spelled exactly as the condition key is spelled. For example:
+	//
+	// {aws:WorkloadAttestation/aws/eks/ClusterName}/prod/{aws:WorkloadAttestation/aws/eks/Namespace}
+	//
+	// A placeholder can contain slashes of its own, so you cannot find the number
+	// of segments in a pattern by splitting the value on the slash character. Every
+	// placeholder must name a context key that is known for its attestation source.
+	// IAM rejects the pattern when you write it if a key is unknown, or if a key
+	// resolves to the caller's identity rather than to something the workload proved.
+	// The maximum length is generous, because one service-qualified placeholder
+	// costs roughly 45 characters.
+	PathPattern *string `json:"pathPattern,omitempty"`
+	// Contains the namespace segments between a workload identity provider's naming
+	// root and the leaf of a rendered workload identifier.
+	//
+	// The value is segments only, with no leading slash, no trailing slash and
+	// no empty segment, for example analytics/jobs. No segment can be exactly .
+	// or .., because a rendered identifier must not carry a relative path modifier.
+	PathPrefix *string `json:"pathPrefix,omitempty"`
+	// Contains the scope a workload identity or a workload identity template is
+	// created at. ACCOUNT is your account and ORGANIZATION is your organization.
+	ResourceScope *string `json:"resourceScope,omitempty"`
+	// The Amazon Resource Name (ARN). ARNs are unique identifiers for Amazon Web
+	// Services resources.
+	//
+	// For more information about ARNs, go to Amazon Resource Names (ARNs) (https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html)
+	// in the Amazon Web Services General Reference.
+	WorkloadIdentityProviderARN *string `json:"workloadIdentityProviderARN,omitempty"`
+}
+
+// Contains the read-only form of one X.509 outbound signer, as reported in
+// the X509 member of a WorkloadIdentityOutboundSigners (https://docs.aws.amazon.com/IAM/latest/APIReference/API_WorkloadIdentityOutboundSigners.html)
+// object.
+//
+// The times and the status say the same thing two ways. The times are authoritative,
+// so you can always reconstruct the state by comparing them to the current
+// time. Status is IAM's own reading of those times, so the common question
+// of whether a signer is signing does not require the arithmetic.
+type WorkloadIdentityX509OutboundSignerDetail struct {
+	// Contains an Amazon Web Services Private CA certificate authority, identified
+	// by its ID and its owning account.
+	Configuration           *WorkloadIdentityPrivateCa `json:"configuration,omitempty"`
+	DiscoveryExpirationTime *metav1.Time               `json:"discoveryExpirationTime,omitempty"`
+	EndSigningTime          *metav1.Time               `json:"endSigningTime,omitempty"`
+	StartSigningTime        *metav1.Time               `json:"startSigningTime,omitempty"`
+	Status                  *string                    `json:"status,omitempty"`
+}
+
+// Custom ACK type for WorkloadIdentityX509Signer
+type WorkloadIdentityX509Signer struct {
+	AccountID               *string `json:"accountID,omitempty"`
+	CertificateAuthorityARN *string `json:"certificateAuthorityARN,omitempty"`
+	CertificateAuthorityID  *string `json:"certificateAuthorityID,omitempty"`
+	// Reference field for CertificateAuthorityARN
+	CertificateAuthorityRef *ackv1alpha1.AWSResourceReferenceWrapper `json:"certificateAuthorityRef,omitempty"`
+	// Hours before this CA starts signing. Sent only when the controller
+	// creates or rotates to this CA, so changing it later has no effect.
+	// Enable uses one delay for all slots: the largest set in the spec.
+	// IAM does not return this value.
+	SigningDelayInHours *int64 `json:"signingDelayInHours,omitempty"`
+}
+
+// Custom ACK type for WorkloadIdentityX509SignerConfig
+type WorkloadIdentityX509SignerConfig struct {
+	// Enables or disables X.509 signing for every slot at once. Unset
+	// means enabled when signers is set.
+	Enabled *bool `json:"enabled,omitempty"`
+	// AWS Private CA certificate authorities that sign X.509 credentials,
+	// at most one per key algorithm. Name each CA by
+	// certificateAuthorityID (with accountID, which defaults to the
+	// provider's account), by certificateAuthorityARN, or by
+	// certificateAuthorityRef to an ACK CertificateAuthority. The
+	// controller reads each CA's key algorithm from AWS Private CA.
+	// IAM stores only the account and CA ID, so the region in
+	// certificateAuthorityARN is used only to describe the CA. An ARN
+	// outside IAM's signing region works only for a replica of a CA in
+	// that region.
+	// Unset leaves the attached signers as they are, and enabled only
+	// turns signing off or on. An empty list removes every signer.
+	// Removing a CA that is signing requires enabled to be false,
+	// because IAM stops every X.509 slot to remove one.
+	Signers []*WorkloadIdentityX509Signer `json:"signers,omitempty"`
 }
