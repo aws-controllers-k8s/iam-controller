@@ -448,12 +448,27 @@ func (rm *resourceManager) deleteNonDefaultPolicyVersions(
 }
 
 // withARNFromName returns a copy of r whose ARN is derived from Spec.Name
-// and Spec.Path when Status does not yet have one.
+// and Spec.Path when Status does not yet have one, so that GetPolicy can find
+// a policy that already exists under that name.
+//
+// The lookup only runs for a resource that does not hold the ACK finalizer
+// yet. The runtime then either adopts the policy it finds (adoption
+// annotations) or stops with a NotManaged terminal condition. A resource that
+// already holds the finalizer but has no ARN cannot prove that it created the
+// policy with that name: the name may belong to another team or to a CR in
+// another namespace. Finding that policy would make the controller push its
+// document, rewrite its tags, and delete it with the CR. So such a resource
+// keeps the NotFound result, and CreatePolicy fails with EntityAlreadyExists.
+//
+// Without a path, the policy is looked up at "/".
 func (rm *resourceManager) withARNFromName(r *resource) *resource {
-	if r.ko.Spec.Name == nil {
+	if r.ko.Spec.Name == nil || *r.ko.Spec.Name == "" {
 		return r
 	}
 	if r.ko.Status.ACKResourceMetadata != nil && r.ko.Status.ACKResourceMetadata.ARN != nil {
+		return r
+	}
+	if (&resourceDescriptor{}).IsManaged(r) {
 		return r
 	}
 	path := "/"

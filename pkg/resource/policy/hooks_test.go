@@ -72,6 +72,26 @@ func TestPopulateResourceFromAnnotation(t *testing.T) {
 			fields:  map[string]string{"path": "/team/"},
 			wantErr: true,
 		},
+		{
+			name:    "empty name",
+			fields:  map[string]string{"name": ""},
+			wantErr: true,
+		},
+		{
+			name:    "empty arn and empty name",
+			fields:  map[string]string{"arn": "", "name": ""},
+			wantErr: true,
+		},
+		{
+			name:     "empty arn falls back to name",
+			fields:   map[string]string{"arn": "", "name": "p"},
+			wantName: aws.String("p"),
+		},
+		{
+			name:     "empty path is ignored",
+			fields:   map[string]string{"name": "p", "path": ""},
+			wantName: aws.String("p"),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -103,6 +123,7 @@ func TestWithARNFromName(t *testing.T) {
 		specName    *string
 		specPath    *string
 		existingARN *string
+		managed     bool
 		wantARN     *string
 	}{
 		{
@@ -128,6 +149,15 @@ func TestWithARNFromName(t *testing.T) {
 			specPath: aws.String("/team"),
 		},
 		{
+			name:     "empty name",
+			specName: aws.String(""),
+		},
+		{
+			name:     "managed resource without ARN is not looked up by name",
+			specName: aws.String("p"),
+			managed:  true,
+		},
+		{
 			name: "no name",
 		},
 	}
@@ -137,6 +167,9 @@ func TestWithARNFromName(t *testing.T) {
 			if tt.existingARN != nil {
 				arn := ackv1alpha1.AWSResourceName(*tt.existingARN)
 				r.ko.Status.ACKResourceMetadata = &ackv1alpha1.ResourceMetadata{ARN: &arn}
+			}
+			if tt.managed {
+				r.ko.Finalizers = []string{FinalizerString}
 			}
 			before := r.ko.DeepCopy()
 			got := rm.withARNFromName(r)
