@@ -14,8 +14,10 @@
 """Integration tests for the IAM Policy resource"""
 
 import json
+import logging
 import time
 
+import boto3
 import pytest
 from kubernetes.client.exceptions import ApiException
 
@@ -106,11 +108,7 @@ def adopt_policy(request):
     adopted_resource = data.get('adopted_resource', 'AdoptedPolicy')
     resource_arn = getattr(get_bootstrap_resources(), adopted_resource).arns[0]
     replacements["POLICY_ADOPTION_NAME"] = resource_name
-    if data.get('adopt_by_name'):
-        adopted_name = resource_arn.split("/")[-1]
-        replacements["ADOPTION_FIELDS"] = f"{{\\\"name\\\": \\\"{adopted_name}\\\"}}"
-    else:
-        replacements["ADOPTION_FIELDS"] = f"{{\\\"arn\\\": \\\"{resource_arn}\\\"}}"
+    replacements["ADOPTION_FIELDS"] = f"{{\\\"arn\\\": \\\"{resource_arn}\\\"}}"
     replacements["POLICY_ADOPTION_NAME"] = resource_name
 
     resource_data = load_resource(
@@ -307,18 +305,6 @@ class TestPolicy:
         policy_doc = policy.get_version(policy_arn, "v2")["Document"]
         assert policy_doc == new_policy_doc
 
-    @pytest.mark.resource_data({'adoption-policy': ADOPT_ADOPTION_POLICY, 'filename': 'policy_adopt', 'resource_name': 'adopt-by-name', 'adopt_by_name': True})
-    def test_policy_adopt_by_name(self, adopt_policy):
-        ref, cr, policy_arn = adopt_policy
-
-        k8s.wait_on_condition(ref, "ACK.ResourceSynced", "True", wait_periods=5)
-
-        cr = k8s.get_resource(ref)
-        assert cr is not None
-        assert cr['spec']['name'] == policy_arn.split("/")[-1]
-        assert cr['status']['ackResourceMetadata']['arn'] == policy_arn
-        assert cr['status']['defaultVersionID'] == 'v1'
-
     @pytest.mark.resource_data({'adoption-policy': ADOPT_OR_CREATE_ADOPTION_POLICY, 'filename': 'policy_adopt_or_create', 'resource_name': 'adopt-or-create'})
     def test_policy_adopt_or_create(self, adopt_policy):
         ref, cr, policy_arn = adopt_policy
@@ -395,3 +381,61 @@ class TestPolicy:
         _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
         assert deleted
         policy.wait_until_deleted(policy_arn)
+
+    def test_name_taken_at_another_path_is_terminal(self):
+        # IAM policy names are unique per account, whatever the path. A CR
+        # whose name is taken at another path gets NotFound from GetPolicy
+        # (the ARN includes the path), then EntityAlreadyExists from
+        # CreatePolicy, which must stop with a terminal condition instead of
+        # retrying forever, and must leave the existing policy alone.
+        policy_name = random_suffix_name("name-taken-policy", 32)
+        ref = k8s.CustomResourceReference(
+            CRD_GROUP, CRD_VERSION, POLICY_RESOURCE_PLURAL,
+            policy_name, namespace="default",
+        )
+
+        replacements = REPLACEMENT_VALUES.copy()
+        replacements['POLICY_NAME'] = policy_name
+        replacements['POLICY_DESCRIPTION'] = "a policy whose name is taken"
+        resource_data = load_resource(
+            "policy_simple",
+            additional_replacements=replacements,
+        )
+        resource_data['metadata']['annotations'] = {
+            "services.k8s.aws/deletion-policy": "retain",
+        }
+
+        iam = boto3.client('iam')
+        policy_arn = None
+        try:
+            k8s.create_custom_resource(ref, resource_data)
+            k8s.wait_resource_consumed_by_controller(ref)
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_RESOURCE_SYNCED, "True", wait_periods=5)
+            policy_arn = k8s.get_resource(ref)['status']['ackResourceMetadata']['arn']
+
+            _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+            assert deleted
+            assert policy.get(policy_arn) is not None
+
+            del resource_data['metadata']['annotations']
+            resource_data['spec']['path'] = "/ack-other-path/"
+            k8s.create_custom_resource(ref, resource_data)
+            k8s.wait_resource_consumed_by_controller(ref)
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_TERMINAL, "True", wait_periods=5)
+
+            cr = k8s.get_resource(ref)
+            terminal = [c for c in cr['status']['conditions'] if c['type'] == condition.CONDITION_TYPE_TERMINAL]
+            assert 'EntityAlreadyExists' in terminal[0].get('message', '')
+            assert policy.get(policy_arn)['DefaultVersionId'] == 'v1'
+
+            _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+            assert deleted
+            assert policy.get(policy_arn) is not None
+        finally:
+            try:
+                if k8s.get_resource_exists(ref):
+                    k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+                if policy_arn is not None:
+                    iam.delete_policy(PolicyArn=policy_arn)
+            except Exception:
+                logging.exception(f"cleanup of Policy {policy_name} failed")

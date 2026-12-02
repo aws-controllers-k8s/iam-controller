@@ -460,7 +460,12 @@ func (rm *resourceManager) deleteNonDefaultPolicyVersions(
 // document, rewrite its tags, and delete it with the CR. So such a resource
 // keeps the NotFound result, and CreatePolicy fails with EntityAlreadyExists.
 //
-// Without a path, the policy is looked up at "/".
+// Without a path, the policy is looked up at "/". The path is only part of
+// the ARN: IAM policy names are unique per account whatever the path. So if
+// Spec.Path does not match the path of an existing policy with the same name
+// (for example spec "/foo/my-name" while "/bar/my-name" exists), GetPolicy
+// returns NotFound and CreatePolicy fails with EntityAlreadyExists, which is
+// a terminal code for Policy (see generator.yaml).
 func (rm *resourceManager) withARNFromName(r *resource) *resource {
 	if r.ko.Spec.Name == nil || *r.ko.Spec.Name == "" {
 		return r

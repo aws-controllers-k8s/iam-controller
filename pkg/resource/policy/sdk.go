@@ -521,7 +521,8 @@ func (rm *resourceManager) terminalAWSError(err error) bool {
 	}
 	switch terminalErr.ErrorCode() {
 	case "InvalidInput",
-		"MalformedPolicyDocument":
+		"MalformedPolicyDocument",
+		"EntityAlreadyExists":
 		return true
 	default:
 		return false
