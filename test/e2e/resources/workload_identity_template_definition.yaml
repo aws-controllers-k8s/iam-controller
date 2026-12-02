@@ -1,0 +1,23 @@
+apiVersion: iam.services.k8s.aws/v1alpha1
+kind: WorkloadIdentityTemplate
+metadata:
+  name: $TEMPLATE_NAME
+spec:
+  templateDefinition:
+    templateDefinitionARN: arn:aws:iam::aws:workload-identity-template-definition/eks.amazonaws.com/account-provider-default:1
+    replacementValues:
+      Name:
+        values:
+          - $TEMPLATE_NAME
+      Description:
+        values:
+          - $DESCRIPTION
+      PathPrefix:
+        values:
+          - $PATH_PREFIX
+  workloadIdentityProviderRef:
+    from:
+      name: $PROVIDER_NAME
+  tags:
+    - key: $TAG_KEY
+      value: $TAG_VALUE

@@ -22,12 +22,27 @@ const (
 	AccessAdvisorUsageGranularityType_SERVICE_LEVEL AccessAdvisorUsageGranularityType = "SERVICE_LEVEL"
 )
 
+type AssertionEncryptionModeType string
+
+const (
+	AssertionEncryptionModeType_Allowed  AssertionEncryptionModeType = "Allowed"
+	AssertionEncryptionModeType_Required AssertionEncryptionModeType = "Required"
+)
+
 type AssignmentStatusType string
 
 const (
 	AssignmentStatusType_Any        AssignmentStatusType = "Any"
 	AssignmentStatusType_Assigned   AssignmentStatusType = "Assigned"
 	AssignmentStatusType_Unassigned AssignmentStatusType = "Unassigned"
+)
+
+type AttachmentType string
+
+const (
+	AttachmentType_group AttachmentType = "group"
+	AttachmentType_role  AttachmentType = "role"
+	AttachmentType_user  AttachmentType = "user"
 )
 
 type ContextKeyTypeEnum string
@@ -76,6 +91,7 @@ const (
 type FeatureType string
 
 const (
+	FeatureType_OrganizationIamResources  FeatureType = "OrganizationIamResources"
 	FeatureType_RootCredentialsManagement FeatureType = "RootCredentialsManagement"
 	FeatureType_RootSessions              FeatureType = "RootSessions"
 )
@@ -95,6 +111,39 @@ const (
 	JobStatusType_IN_PROGRESS JobStatusType = "IN_PROGRESS"
 )
 
+type ManagedByTypeType string
+
+const (
+	ManagedByTypeType_Service ManagedByTypeType = "Service"
+)
+
+type ParameterTypeType string
+
+const (
+	ParameterTypeType_Arn        ParameterTypeType = "Arn"
+	ParameterTypeType_ArnList    ParameterTypeType = "ArnList"
+	ParameterTypeType_Number     ParameterTypeType = "Number"
+	ParameterTypeType_NumberList ParameterTypeType = "NumberList"
+	ParameterTypeType_String     ParameterTypeType = "String"
+	ParameterTypeType_StringList ParameterTypeType = "StringList"
+)
+
+type PermissionCheckResultType string
+
+const (
+	PermissionCheckResultType_ALLOWED PermissionCheckResultType = "ALLOWED"
+	PermissionCheckResultType_DENIED  PermissionCheckResultType = "DENIED"
+	PermissionCheckResultType_UNSURE  PermissionCheckResultType = "UNSURE"
+)
+
+type PermissionCheckStatusType string
+
+const (
+	PermissionCheckStatusType_COMPLETE    PermissionCheckStatusType = "COMPLETE"
+	PermissionCheckStatusType_FAILED      PermissionCheckStatusType = "FAILED"
+	PermissionCheckStatusType_IN_PROGRESS PermissionCheckStatusType = "IN_PROGRESS"
+)
+
 type PermissionsBoundaryAttachmentType string
 
 const (
@@ -109,12 +158,30 @@ const (
 	PolicyEvaluationDecisionType_implicitDeny PolicyEvaluationDecisionType = "implicitDeny"
 )
 
+type PolicyIdentifierPolicyType string
+
+const (
+	PolicyIdentifierPolicyType_aws_managed         PolicyIdentifierPolicyType = "aws-managed"
+	PolicyIdentifierPolicyType_inline              PolicyIdentifierPolicyType = "inline"
+	PolicyIdentifierPolicyType_permission_boundary PolicyIdentifierPolicyType = "permission-boundary"
+	PolicyIdentifierPolicyType_rcp                 PolicyIdentifierPolicyType = "rcp"
+	PolicyIdentifierPolicyType_scp                 PolicyIdentifierPolicyType = "scp"
+	PolicyIdentifierPolicyType_user_managed        PolicyIdentifierPolicyType = "user-managed"
+)
+
 type PolicyOwnerEntityType string
 
 const (
 	PolicyOwnerEntityType_GROUP PolicyOwnerEntityType = "GROUP"
 	PolicyOwnerEntityType_ROLE  PolicyOwnerEntityType = "ROLE"
 	PolicyOwnerEntityType_USER  PolicyOwnerEntityType = "USER"
+)
+
+type PolicyParameterTypeEnum string
+
+const (
+	PolicyParameterTypeEnum_string     PolicyParameterTypeEnum = "string"
+	PolicyParameterTypeEnum_stringList PolicyParameterTypeEnum = "stringList"
 )
 
 type PolicyScopeType string
@@ -174,10 +241,23 @@ const (
 	SortKeyType_SERVICE_NAMESPACE_DESCENDING       SortKeyType = "SERVICE_NAMESPACE_DESCENDING"
 )
 
+type StateType string
+
+const (
+	StateType_ACCEPTED         StateType = "ACCEPTED"
+	StateType_ASSIGNED         StateType = "ASSIGNED"
+	StateType_EXPIRED          StateType = "EXPIRED"
+	StateType_FINALIZED        StateType = "FINALIZED"
+	StateType_PENDING_APPROVAL StateType = "PENDING_APPROVAL"
+	StateType_REJECTED         StateType = "REJECTED"
+	StateType_UNASSIGNED       StateType = "UNASSIGNED"
+)
+
 type StatusType string
 
 const (
 	StatusType_Active   StatusType = "Active"
+	StatusType_Expired  StatusType = "Expired"
 	StatusType_Inactive StatusType = "Inactive"
 )
 
@@ -189,6 +269,7 @@ const (
 	SummaryKeyType_AccountMFAEnabled                 SummaryKeyType = "AccountMFAEnabled"
 	SummaryKeyType_AccountPasswordPresent            SummaryKeyType = "AccountPasswordPresent"
 	SummaryKeyType_AccountSigningCertificatesPresent SummaryKeyType = "AccountSigningCertificatesPresent"
+	SummaryKeyType_AssumeRolePolicySizeQuota         SummaryKeyType = "AssumeRolePolicySizeQuota"
 	SummaryKeyType_AttachedPoliciesPerGroupQuota     SummaryKeyType = "AttachedPoliciesPerGroupQuota"
 	SummaryKeyType_AttachedPoliciesPerRoleQuota      SummaryKeyType = "AttachedPoliciesPerRoleQuota"
 	SummaryKeyType_AttachedPoliciesPerUserQuota      SummaryKeyType = "AttachedPoliciesPerUserQuota"
@@ -197,6 +278,8 @@ const (
 	SummaryKeyType_Groups                            SummaryKeyType = "Groups"
 	SummaryKeyType_GroupsPerUserQuota                SummaryKeyType = "GroupsPerUserQuota"
 	SummaryKeyType_GroupsQuota                       SummaryKeyType = "GroupsQuota"
+	SummaryKeyType_InstanceProfiles                  SummaryKeyType = "InstanceProfiles"
+	SummaryKeyType_InstanceProfilesQuota             SummaryKeyType = "InstanceProfilesQuota"
 	SummaryKeyType_MFADevices                        SummaryKeyType = "MFADevices"
 	SummaryKeyType_MFADevicesInUse                   SummaryKeyType = "MFADevicesInUse"
 	SummaryKeyType_Policies                          SummaryKeyType = "Policies"
@@ -204,6 +287,10 @@ const (
 	SummaryKeyType_PolicySizeQuota                   SummaryKeyType = "PolicySizeQuota"
 	SummaryKeyType_PolicyVersionsInUse               SummaryKeyType = "PolicyVersionsInUse"
 	SummaryKeyType_PolicyVersionsInUseQuota          SummaryKeyType = "PolicyVersionsInUseQuota"
+	SummaryKeyType_Providers                         SummaryKeyType = "Providers"
+	SummaryKeyType_RolePolicySizeQuota               SummaryKeyType = "RolePolicySizeQuota"
+	SummaryKeyType_Roles                             SummaryKeyType = "Roles"
+	SummaryKeyType_RolesQuota                        SummaryKeyType = "RolesQuota"
 	SummaryKeyType_ServerCertificates                SummaryKeyType = "ServerCertificates"
 	SummaryKeyType_ServerCertificatesQuota           SummaryKeyType = "ServerCertificatesQuota"
 	SummaryKeyType_SigningCertificatesPerUserQuota   SummaryKeyType = "SigningCertificatesPerUserQuota"
@@ -211,4 +298,62 @@ const (
 	SummaryKeyType_Users                             SummaryKeyType = "Users"
 	SummaryKeyType_UsersQuota                        SummaryKeyType = "UsersQuota"
 	SummaryKeyType_VersionsPerPolicyQuota            SummaryKeyType = "VersionsPerPolicyQuota"
+)
+
+type SummaryStateType string
+
+const (
+	SummaryStateType_AVAILABLE     SummaryStateType = "AVAILABLE"
+	SummaryStateType_FAILED        SummaryStateType = "FAILED"
+	SummaryStateType_NOT_AVAILABLE SummaryStateType = "NOT_AVAILABLE"
+	SummaryStateType_NOT_SUPPORTED SummaryStateType = "NOT_SUPPORTED"
+)
+
+type WorkloadIdentityOutboundSignerDeletionStatusType string
+
+const (
+	WorkloadIdentityOutboundSignerDeletionStatusType_SUCCEEDED WorkloadIdentityOutboundSignerDeletionStatusType = "SUCCEEDED"
+)
+
+type WorkloadIdentityOutboundSignerStatusType string
+
+const (
+	WorkloadIdentityOutboundSignerStatusType_ACTIVE        WorkloadIdentityOutboundSignerStatusType = "ACTIVE"
+	WorkloadIdentityOutboundSignerStatusType_INACTIVE      WorkloadIdentityOutboundSignerStatusType = "INACTIVE"
+	WorkloadIdentityOutboundSignerStatusType_IN_TRANSITION WorkloadIdentityOutboundSignerStatusType = "IN_TRANSITION"
+	WorkloadIdentityOutboundSignerStatusType_VALIDATING    WorkloadIdentityOutboundSignerStatusType = "VALIDATING"
+)
+
+type WorkloadIdentityOutboundSignerTypeType string
+
+const (
+	WorkloadIdentityOutboundSignerTypeType_JWT  WorkloadIdentityOutboundSignerTypeType = "JWT"
+	WorkloadIdentityOutboundSignerTypeType_X509 WorkloadIdentityOutboundSignerTypeType = "X509"
+)
+
+type WorkloadIdentityProviderSchemeType string
+
+const (
+	WorkloadIdentityProviderSchemeType_NONE   WorkloadIdentityProviderSchemeType = "NONE"
+	WorkloadIdentityProviderSchemeType_SPIFFE WorkloadIdentityProviderSchemeType = "SPIFFE"
+)
+
+type WorkloadIdentityProviderScopeType string
+
+const (
+	WorkloadIdentityProviderScopeType_ACCOUNT      WorkloadIdentityProviderScopeType = "ACCOUNT"
+	WorkloadIdentityProviderScopeType_ORGANIZATION WorkloadIdentityProviderScopeType = "ORGANIZATION"
+)
+
+type WorkloadIdentityResourceScopeType string
+
+const (
+	WorkloadIdentityResourceScopeType_ACCOUNT      WorkloadIdentityResourceScopeType = "ACCOUNT"
+	WorkloadIdentityResourceScopeType_ORGANIZATION WorkloadIdentityResourceScopeType = "ORGANIZATION"
+)
+
+type WorkloadIdentityTemplateDeletionStatusType string
+
+const (
+	WorkloadIdentityTemplateDeletionStatusType_SUCCEEDED WorkloadIdentityTemplateDeletionStatusType = "SUCCEEDED"
 )

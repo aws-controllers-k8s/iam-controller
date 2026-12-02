@@ -23,6 +23,8 @@ rules:
   - roles
   - servicelinkedroles
   - users
+  - workloadidentityproviders
+  - workloadidentitytemplates
   verbs:
   - create
   - delete
@@ -41,6 +43,8 @@ rules:
   - roles
   - servicelinkedroles
   - users
+  - workloadidentityproviders
+  - workloadidentitytemplates
   verbs:
   - get
   - patch
