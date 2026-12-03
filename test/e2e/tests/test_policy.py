@@ -17,7 +17,6 @@ import json
 import logging
 import time
 
-import boto3
 import pytest
 from kubernetes import client
 from kubernetes.client.exceptions import ApiException
@@ -425,7 +424,6 @@ class TestPolicy:
             "services.k8s.aws/deletion-policy": "retain",
         }
 
-        iam = boto3.client('iam')
         policy_arn = None
         try:
             k8s.create_custom_resource(ref, resource_data)
@@ -452,13 +450,7 @@ class TestPolicy:
             assert deleted
             assert policy.get(policy_arn) is not None
         finally:
-            try:
-                if k8s.get_resource_exists(ref):
-                    k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
-                if policy_arn is not None:
-                    iam.delete_policy(PolicyArn=policy_arn)
-            except Exception:
-                logging.exception(f"cleanup of Policy {policy_name} failed")
+            cleanup(ref, policy_arn)
 
     def test_lost_arn_is_terminal(self):
         # The controller created the policy, but its ARN never reached the
