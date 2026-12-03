@@ -460,12 +460,14 @@ class TestPolicy:
             except Exception:
                 logging.exception(f"cleanup of Policy {policy_name} failed")
 
-    def test_lost_arn_is_found_by_name(self):
+    def test_lost_arn_is_terminal(self):
         # The controller created the policy, but its ARN never reached the
         # status: the controller stopped right after CreatePolicy, or the
-        # status patch failed. The next reconcile finds the policy by its name
-        # instead of calling CreatePolicy again, which would fail with
-        # EntityAlreadyExists and leave the resource unmanaged.
+        # status patch failed. The resource holds the ACK finalizer, so it is
+        # not looked up by name: it cannot prove that it created the policy
+        # with that name. CreatePolicy then fails with EntityAlreadyExists,
+        # which is terminal for Policy, and the existing policy must be left
+        # alone: neither updated nor deleted with the resource.
         policy_name = random_suffix_name("lost-arn-policy", 24)
         ref = k8s.CustomResourceReference(
             CRD_GROUP, CRD_VERSION, POLICY_RESOURCE_PLURAL,
@@ -496,18 +498,35 @@ class TestPolicy:
             cr = k8s.get_resource(ref)
             assert 'arn' not in cr['status']['ackResourceMetadata']
 
-            # Change the tags so that the resource is reconciled again.
-            k8s.patch_custom_resource(ref, {"spec": {"tags": [{"key": "tag1", "value": "val2"}]}})
-            time.sleep(MODIFY_WAIT_AFTER_SECONDS)
+            # Change the document and the tags, so that the resource is
+            # reconciled again and an update of the existing policy would
+            # show up as a new version and new tags.
+            new_policy_doc = {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Action": "s3:ListAllMyBuckets",
+                        "Resource": "arn:aws:s3:::*",
+                    },
+                ],
+            }
+            k8s.patch_custom_resource(ref, {"spec": {
+                "policyDocument": json.dumps(new_policy_doc),
+                "tags": [{"key": "tag1", "value": "val2"}],
+            }})
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_TERMINAL, "True", wait_periods=5)
 
             cr = k8s.get_resource(ref)
-            assert cr['status']['ackResourceMetadata'].get('arn') == policy_arn
+            terminal = [c for c in cr['status']['conditions'] if c['type'] == condition.CONDITION_TYPE_TERMINAL]
+            assert 'EntityAlreadyExists' in terminal[0].get('message', '')
+            assert 'arn' not in cr['status'].get('ackResourceMetadata', {})
             assert cr['metadata'].get('finalizers') == finalizers
-            condition.assert_synced(ref)
-            assert tag.cleaned(policy.get_tags(policy_arn)) == [{"Key": "tag1", "Value": "val2"}]
+            assert policy.get(policy_arn)['DefaultVersionId'] == 'v1'
+            assert tag.cleaned(policy.get_tags(policy_arn)) == [{"Key": "tag1", "Value": "val1"}]
 
             _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
             assert deleted
-            policy.wait_until_deleted(policy_arn)
+            assert policy.get(policy_arn) is not None
         finally:
             cleanup(ref, policy_arn)

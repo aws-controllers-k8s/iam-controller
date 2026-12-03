@@ -117,32 +117,43 @@ func policyWithoutARN() *resource {
 }
 
 // ReadOne looks up a Policy whose status has no ARN by the ARN derived from
-// its name. ReadOne does not look at the finalizer, so a resource the
-// controller created but whose ARN never reached the status (the controller
-// stopped right after CreatePolicy, or the status patch failed) and a new
-// resource take the same path here.
+// its name only while the resource does not hold the ACK finalizer.
 //
-// What the runtime does next depends on the finalizer, and the e2e tests
-// cover it: a managed resource gets its ARN back instead of failing with
-// EntityAlreadyExists (test_lost_arn_is_found_by_name), and a new resource
-// whose name is taken stops with the NotManaged terminal condition
-// (test_existing_policy_by_name). NotFound makes the runtime call CreatePolicy.
+// A new resource whose name is taken finds the existing policy, and the
+// runtime then stops on it with the NotManaged terminal condition
+// (test_existing_policy_by_name). A managed resource without an ARN, whose
+// controller created the policy but stopped right after CreatePolicy or failed
+// to patch the status, cannot prove that it created the policy with that name.
+// So it is not looked up: ReadOne returns NotFound without calling IAM,
+// CreatePolicy fails with EntityAlreadyExists, and the resource goes Terminal
+// with the policy left as it is (test_lost_arn_is_terminal). NotFound makes the
+// runtime call CreatePolicy.
 func TestReadOne_PolicyWithoutARN(t *testing.T) {
 	document := `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"s3:GetObject","Resource":"*"}]}`
 
 	tests := []struct {
 		name     string
+		managed  bool
 		policies map[string]string
-		wantErr  error
+		// wantLookup is whether ReadOne calls GetPolicy with the derived ARN.
+		wantLookup bool
+		wantFound  bool
 	}{
 		{
-			name:     "policy exists",
-			policies: map[string]string{testPolicyARN: document},
+			name:       "new resource, policy exists",
+			policies:   map[string]string{testPolicyARN: document},
+			wantLookup: true,
+			wantFound:  true,
 		},
 		{
-			name:     "policy does not exist",
-			policies: map[string]string{},
-			wantErr:  ackerr.NotFound,
+			name:       "new resource, policy does not exist",
+			policies:   map[string]string{},
+			wantLookup: true,
+		},
+		{
+			name:     "managed resource, policy exists",
+			managed:  true,
+			policies: map[string]string{testPolicyARN: document},
 		},
 	}
 
@@ -150,15 +161,24 @@ func TestReadOne_PolicyWithoutARN(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fake := &fakeIAMPolicyAPI{policies: tt.policies}
 			rm := newFakeIAMResourceManager(fake)
+			r := policyWithoutARN()
+			if tt.managed {
+				r.ko.Finalizers = []string{FinalizerString}
+			}
 
-			latest, err := rm.ReadOne(context.Background(), policyWithoutARN())
+			latest, err := rm.ReadOne(context.Background(), r)
 
+			if !tt.wantLookup {
+				assert.Equal(t, ackerr.NotFound, err)
+				assert.Empty(t, fake.requests)
+				return
+			}
 			require.NotEmpty(t, fake.requests)
 			assert.Equal(t, "GetPolicy", fake.requests[0].Get("Action"))
 			assert.Equal(t, testPolicyARN, fake.requests[0].Get("PolicyArn"))
 
-			if tt.wantErr != nil {
-				assert.Equal(t, tt.wantErr, err)
+			if !tt.wantFound {
+				assert.Equal(t, ackerr.NotFound, err)
 				assert.Len(t, fake.requests, 1)
 				return
 			}
