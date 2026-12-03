@@ -165,6 +165,8 @@ resources:
     hooks:
       delta_pre_compare:
         code: compareTags(delta, a, b)
+      sdk_read_one_pre_build_request:
+        template_path: hooks/policy/sdk_read_one_pre_build_request.go.tpl
       sdk_read_one_post_set_output:
         template_path: hooks/policy/sdk_read_one_post_set_output.go.tpl
       sdk_delete_pre_build_request:
@@ -181,6 +183,10 @@ resources:
       terminal_codes:
         - InvalidInput
         - MalformedPolicyDocument
+        # IAM policy names are unique per account, whatever the path. A Policy
+        # whose name is taken (possibly at another path) cannot be created, so
+        # stop instead of retrying CreatePolicy forever.
+        - EntityAlreadyExists
     fields:
       # IAM has no rename API, and Policy's update path is fully custom (there
       # is no UpdatePolicy operation) via customUpdatePolicy, which never

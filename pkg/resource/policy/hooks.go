@@ -15,10 +15,13 @@ package policy
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"sort"
+	"strings"
 	"time"
 
+	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
 	ackcompare "github.com/aws-controllers-k8s/runtime/pkg/compare"
 	ackcondition "github.com/aws-controllers-k8s/runtime/pkg/condition"
 	ackrtlog "github.com/aws-controllers-k8s/runtime/pkg/runtime/log"
@@ -442,4 +445,53 @@ func (rm *resourceManager) deleteNonDefaultPolicyVersions(
 		)
 	}
 	return nil
+}
+
+// withARNFromName returns a copy of r whose ARN is derived from Spec.Name
+// and Spec.Path when Status does not yet have one, so that GetPolicy can find
+// a policy that already exists under that name.
+//
+// The lookup only runs for a resource that does not hold the ACK finalizer
+// yet. The runtime then either adopts the policy it finds (adoption
+// annotations) or stops with a NotManaged terminal condition. A resource that
+// already holds the finalizer but has no ARN cannot prove that it created the
+// policy with that name: the name may belong to another team or to a CR in
+// another namespace. Finding that policy would make the controller push its
+// document, rewrite its tags, and delete it with the CR. So such a resource
+// keeps the NotFound result, and CreatePolicy fails with EntityAlreadyExists.
+//
+// Without a path, the policy is looked up at "/". The path is only part of
+// the ARN: IAM policy names are unique per account whatever the path. So if
+// Spec.Path does not match the path of an existing policy with the same name
+// (for example spec "/foo/my-name" while "/bar/my-name" exists), GetPolicy
+// returns NotFound and CreatePolicy fails with EntityAlreadyExists, which is
+// a terminal code for Policy (see generator.yaml).
+func (rm *resourceManager) withARNFromName(r *resource) *resource {
+	if r.ko.Spec.Name == nil || *r.ko.Spec.Name == "" {
+		return r
+	}
+	if r.ko.Status.ACKResourceMetadata != nil && r.ko.Status.ACKResourceMetadata.ARN != nil {
+		return r
+	}
+	if (&resourceDescriptor{}).IsManaged(r) {
+		return r
+	}
+	path := "/"
+	if r.ko.Spec.Path != nil {
+		path = *r.ko.Spec.Path
+	}
+	// IAM rejects paths that don't start and end with "/"; skip so "/team"+"p" can't hit "teamp".
+	if !strings.HasPrefix(path, "/") || !strings.HasSuffix(path, "/") {
+		return r
+	}
+	ko := r.ko.DeepCopy()
+	if ko.Status.ACKResourceMetadata == nil {
+		ko.Status.ACKResourceMetadata = &ackv1alpha1.ResourceMetadata{}
+	}
+	arn := ackv1alpha1.AWSResourceName(fmt.Sprintf(
+		"arn:%s:iam::%s:policy%s%s",
+		rm.awsPartition, rm.awsAccountID, path, *r.ko.Spec.Name,
+	))
+	ko.Status.ACKResourceMetadata.ARN = &arn
+	return &resource{ko: ko}
 }
