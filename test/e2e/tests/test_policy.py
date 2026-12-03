@@ -17,8 +17,8 @@ import json
 import logging
 import time
 
-import boto3
 import pytest
+from kubernetes import client
 from kubernetes.client.exceptions import ApiException
 
 from enum import Enum
@@ -128,6 +128,21 @@ def adopt_policy(request):
 
     yield (ref, cr, resource_arn)
 
+
+def cleanup(ref, policy_arn):
+    """Deletes what a test left behind after a failed assertion: the resource
+    and, if its ARN is known, the IAM policy.
+
+    It runs in a finally block, so it logs its own errors instead of raising
+    them: an exception raised here would hide the one that failed the test.
+    """
+    try:
+        if k8s.get_resource_exists(ref):
+            k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+        if policy_arn is not None:
+            policy.delete(policy_arn)
+    except Exception:
+        logging.exception(f"cleanup of Policy {ref.name} failed")
 
 
 @service_marker
@@ -336,51 +351,55 @@ class TestPolicy:
         resource_data['metadata']['annotations'] = {
             "services.k8s.aws/deletion-policy": "retain",
         }
-        k8s.create_custom_resource(ref, resource_data)
-        k8s.wait_resource_consumed_by_controller(ref)
-        assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_RESOURCE_SYNCED, "True", wait_periods=5)
-        cr = k8s.get_resource(ref)
-        policy_arn = cr['status']['ackResourceMetadata']['arn']
-        policy_doc = cr['spec']['policyDocument']
+        policy_arn = None
+        try:
+            k8s.create_custom_resource(ref, resource_data)
+            k8s.wait_resource_consumed_by_controller(ref)
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_RESOURCE_SYNCED, "True", wait_periods=5)
+            cr = k8s.get_resource(ref)
+            policy_arn = cr['status']['ackResourceMetadata']['arn']
+            policy_doc = cr['spec']['policyDocument']
 
-        _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
-        assert deleted
-        assert policy.get(policy_arn) is not None
+            _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+            assert deleted
+            assert policy.get(policy_arn) is not None
 
-        del resource_data['metadata']['annotations']
-        k8s.create_custom_resource(ref, resource_data)
-        k8s.wait_resource_consumed_by_controller(ref)
-        assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_TERMINAL, "True", wait_periods=5)
-        assert policy.get(policy_arn)['DefaultVersionId'] == 'v1'
+            del resource_data['metadata']['annotations']
+            k8s.create_custom_resource(ref, resource_data)
+            k8s.wait_resource_consumed_by_controller(ref)
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_TERMINAL, "True", wait_periods=5)
+            assert policy.get(policy_arn)['DefaultVersionId'] == 'v1'
 
-        _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
-        assert deleted
-        assert policy.get(policy_arn) is not None
+            _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+            assert deleted
+            assert policy.get(policy_arn) is not None
 
-        replacements = REPLACEMENT_VALUES.copy()
-        replacements['POLICY_ADOPTION_NAME'] = policy_name
-        replacements['ADOPTION_POLICY'] = ADOPT_OR_CREATE_ADOPTION_POLICY
-        replacements['ADOPTION_FIELDS'] = ""
-        resource_data = load_resource(
-            "policy_adopt_or_create",
-            additional_replacements=replacements,
-        )
-        annotations = resource_data['metadata']['annotations']
-        del annotations['services.k8s.aws/adoption-fields']
-        annotations['services.k8s.aws/deletion-policy'] = "delete"
-        resource_data['spec']['policyDocument'] = policy_doc
+            replacements = REPLACEMENT_VALUES.copy()
+            replacements['POLICY_ADOPTION_NAME'] = policy_name
+            replacements['ADOPTION_POLICY'] = ADOPT_OR_CREATE_ADOPTION_POLICY
+            replacements['ADOPTION_FIELDS'] = ""
+            resource_data = load_resource(
+                "policy_adopt_or_create",
+                additional_replacements=replacements,
+            )
+            annotations = resource_data['metadata']['annotations']
+            del annotations['services.k8s.aws/adoption-fields']
+            annotations['services.k8s.aws/deletion-policy'] = "delete"
+            resource_data['spec']['policyDocument'] = policy_doc
 
-        k8s.create_custom_resource(ref, resource_data)
-        k8s.wait_resource_consumed_by_controller(ref)
-        assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_RESOURCE_SYNCED, "True", wait_periods=5)
+            k8s.create_custom_resource(ref, resource_data)
+            k8s.wait_resource_consumed_by_controller(ref)
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_RESOURCE_SYNCED, "True", wait_periods=5)
 
-        cr = k8s.get_resource(ref)
-        assert cr['status']['ackResourceMetadata']['arn'] == policy_arn
-        assert cr['status']['defaultVersionID'] == 'v1'
+            cr = k8s.get_resource(ref)
+            assert cr['status']['ackResourceMetadata']['arn'] == policy_arn
+            assert cr['status']['defaultVersionID'] == 'v1'
 
-        _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
-        assert deleted
-        policy.wait_until_deleted(policy_arn)
+            _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+            assert deleted
+            policy.wait_until_deleted(policy_arn)
+        finally:
+            cleanup(ref, policy_arn)
 
     def test_name_taken_at_another_path_is_terminal(self):
         # IAM policy names are unique per account, whatever the path. A CR
@@ -405,7 +424,6 @@ class TestPolicy:
             "services.k8s.aws/deletion-policy": "retain",
         }
 
-        iam = boto3.client('iam')
         policy_arn = None
         try:
             k8s.create_custom_resource(ref, resource_data)
@@ -432,10 +450,75 @@ class TestPolicy:
             assert deleted
             assert policy.get(policy_arn) is not None
         finally:
-            try:
-                if k8s.get_resource_exists(ref):
-                    k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
-                if policy_arn is not None:
-                    iam.delete_policy(PolicyArn=policy_arn)
-            except Exception:
-                logging.exception(f"cleanup of Policy {policy_name} failed")
+            cleanup(ref, policy_arn)
+
+    def test_lost_arn_is_terminal(self):
+        # The controller created the policy, but its ARN never reached the
+        # status: the controller stopped right after CreatePolicy, or the
+        # status patch failed. The resource holds the ACK finalizer, so it is
+        # not looked up by name: it cannot prove that it created the policy
+        # with that name. CreatePolicy then fails with EntityAlreadyExists,
+        # which is terminal for Policy, and the existing policy must be left
+        # alone: neither updated nor deleted with the resource.
+        policy_name = random_suffix_name("lost-arn-policy", 24)
+        ref = k8s.CustomResourceReference(
+            CRD_GROUP, CRD_VERSION, POLICY_RESOURCE_PLURAL,
+            policy_name, namespace="default",
+        )
+
+        replacements = REPLACEMENT_VALUES.copy()
+        replacements['POLICY_NAME'] = policy_name
+        replacements['POLICY_DESCRIPTION'] = "a policy whose ARN is lost"
+        resource_data = load_resource(
+            "policy_simple",
+            additional_replacements=replacements,
+        )
+        policy_arn = None
+        try:
+            k8s.create_custom_resource(ref, resource_data)
+            k8s.wait_resource_consumed_by_controller(ref)
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_RESOURCE_SYNCED, "True", wait_periods=5)
+            cr = k8s.get_resource(ref)
+            policy_arn = cr['status']['ackResourceMetadata']['arn']
+            finalizers = cr['metadata']['finalizers']
+
+            # Drop the ARN from the status.
+            client.CustomObjectsApi(k8s._get_k8s_api_client()).patch_namespaced_custom_object_status(
+                CRD_GROUP, CRD_VERSION, "default", POLICY_RESOURCE_PLURAL, policy_name,
+                {"status": {"ackResourceMetadata": {"arn": None}}},
+            )
+            cr = k8s.get_resource(ref)
+            assert 'arn' not in cr['status']['ackResourceMetadata']
+
+            # Change the document and the tags, so that the resource is
+            # reconciled again and an update of the existing policy would
+            # show up as a new version and new tags.
+            new_policy_doc = {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Action": "s3:ListAllMyBuckets",
+                        "Resource": "arn:aws:s3:::*",
+                    },
+                ],
+            }
+            k8s.patch_custom_resource(ref, {"spec": {
+                "policyDocument": json.dumps(new_policy_doc),
+                "tags": [{"key": "tag1", "value": "val2"}],
+            }})
+            assert k8s.wait_on_condition(ref, condition.CONDITION_TYPE_TERMINAL, "True", wait_periods=5)
+
+            cr = k8s.get_resource(ref)
+            terminal = [c for c in cr['status']['conditions'] if c['type'] == condition.CONDITION_TYPE_TERMINAL]
+            assert 'EntityAlreadyExists' in terminal[0].get('message', '')
+            assert 'arn' not in cr['status'].get('ackResourceMetadata', {})
+            assert cr['metadata'].get('finalizers') == finalizers
+            assert policy.get(policy_arn)['DefaultVersionId'] == 'v1'
+            assert tag.cleaned(policy.get_tags(policy_arn)) == [{"Key": "tag1", "Value": "val1"}]
+
+            _, deleted = k8s.delete_custom_resource(ref, period_length=DELETE_WAIT_AFTER_SECONDS)
+            assert deleted
+            assert policy.get(policy_arn) is not None
+        finally:
+            cleanup(ref, policy_arn)
