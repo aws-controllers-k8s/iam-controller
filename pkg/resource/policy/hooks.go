@@ -15,12 +15,14 @@ package policy
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"sort"
 	"time"
 
 	ackcompare "github.com/aws-controllers-k8s/runtime/pkg/compare"
 	ackcondition "github.com/aws-controllers-k8s/runtime/pkg/condition"
+	ackrequeue "github.com/aws-controllers-k8s/runtime/pkg/requeue"
 	ackrtlog "github.com/aws-controllers-k8s/runtime/pkg/runtime/log"
 	svcsdk "github.com/aws/aws-sdk-go-v2/service/iam"
 	svcsdktypes "github.com/aws/aws-sdk-go-v2/service/iam/types"
@@ -425,6 +427,37 @@ func (rm *resourceManager) deletePolicyVersion(
 	_, err = rm.sdkapi.DeletePolicyVersion(ctx, input)
 	rm.metrics.RecordAPICall("UPDATE", "DeletePolicyVersion", err)
 	return err
+}
+
+// policyInUseRequeueDelay is how long to wait before checking again whether a
+// policy that is being deleted is still attached or used as a permissions
+// boundary.
+const policyInUseRequeueDelay = 30 * time.Second
+
+// checkPolicyNotInUse returns a requeue error when the policy is still
+// attached to an IAM entity or used as a permissions boundary, since IAM
+// rejects DeletePolicy with DeleteConflict in both cases. It relies on the
+// counts that GetPolicy filled into the status of the supplied resource.
+func (rm *resourceManager) checkPolicyNotInUse(r *resource) error {
+	var attached, boundary int64
+	if c := r.ko.Status.AttachmentCount; c != nil {
+		attached = *c
+	}
+	if c := r.ko.Status.PermissionsBoundaryUsageCount; c != nil {
+		boundary = *c
+	}
+	if attached == 0 && boundary == 0 {
+		return nil
+	}
+	return ackrequeue.NeededAfter(
+		fmt.Errorf(
+			"policy is in use and cannot be deleted yet: attached to %d "+
+				"user(s), group(s) or role(s), used as a permissions "+
+				"boundary by %d entity(ies)",
+			attached, boundary,
+		),
+		policyInUseRequeueDelay,
+	)
 }
 
 // deleteNonDefaultPolicyVersions removes all policy versions other than the

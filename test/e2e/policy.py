@@ -135,3 +135,16 @@ def get_version(policy_arn, version_id):
         return resp['PolicyVersion']
     except c.exceptions.NoSuchEntityException:
         return None
+
+
+def get_version_ids(policy_arn):
+    """Returns the list of version IDs of the supplied Policy.
+
+    If no such Policy exists, returns None.
+    """
+    c = boto3.client('iam', config=_client_config)
+    try:
+        resp = c.list_policy_versions(PolicyArn=policy_arn)
+        return [v['VersionId'] for v in resp['Versions']]
+    except c.exceptions.NoSuchEntityException:
+        return None
