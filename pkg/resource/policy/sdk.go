@@ -63,6 +63,8 @@ func (rm *resourceManager) sdkFind(
 	defer func() {
 		exit(err)
 	}()
+	r = rm.withARNFromName(r)
+
 	// If any required fields in the input shape are missing, AWS resource is
 	// not created yet. Return NotFound here to indicate to callers that the
 	// resource isn't yet created.
@@ -527,7 +529,8 @@ func (rm *resourceManager) terminalAWSError(err error) bool {
 	}
 	switch terminalErr.ErrorCode() {
 	case "InvalidInput",
-		"MalformedPolicyDocument":
+		"MalformedPolicyDocument",
+		"EntityAlreadyExists":
 		return true
 	default:
 		return false

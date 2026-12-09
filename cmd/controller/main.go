@@ -21,6 +21,7 @@ import (
 	goruntime "runtime"
 	"runtime/debug"
 
+	acmpcaapitypes "github.com/aws-controllers-k8s/acmpca-controller/apis/v1alpha1"
 	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
 	ackcfg "github.com/aws-controllers-k8s/runtime/pkg/config"
 	ackrt "github.com/aws-controllers-k8s/runtime/pkg/runtime"
@@ -48,6 +49,8 @@ import (
 	_ "github.com/aws-controllers-k8s/iam-controller/pkg/resource/role"
 	_ "github.com/aws-controllers-k8s/iam-controller/pkg/resource/service_linked_role"
 	_ "github.com/aws-controllers-k8s/iam-controller/pkg/resource/user"
+	_ "github.com/aws-controllers-k8s/iam-controller/pkg/resource/workload_identity_provider"
+	_ "github.com/aws-controllers-k8s/iam-controller/pkg/resource/workload_identity_template"
 
 	"github.com/aws-controllers-k8s/iam-controller/pkg/version"
 )
@@ -79,6 +82,7 @@ func init() {
 
 	_ = svctypes.AddToScheme(scheme)
 	_ = ackv1alpha1.AddToScheme(scheme)
+	_ = acmpcaapitypes.AddToScheme(scheme)
 }
 
 func main() {

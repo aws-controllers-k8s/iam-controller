@@ -26,11 +26,11 @@ import (
 //
 // This data type is used as a response element in the following operations:
 //
-//   - CreateGroup
+//   - CreateGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateGroup.html)
 //
-//   - GetGroup
+//   - GetGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetGroup.html)
 //
-//   - ListGroups
+//   - ListGroups (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListGroups.html)
 type GroupSpec struct {
 	InlinePolicies map[string]*string `json:"inlinePolicies,omitempty"`
 	// The name of the group to create. Do not include the path in this value.
@@ -91,6 +91,8 @@ type GroupStatus struct {
 // Group is the Schema for the Groups API
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
+// +kubebuilder:printcolumn:name="Synced",type="string",priority=0,JSONPath=".status.conditions[?(@.type==\"ACK.ResourceSynced\")].status"
+// +kubebuilder:printcolumn:name="Age",type="date",priority=0,JSONPath=".metadata.creationTimestamp"
 type Group struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

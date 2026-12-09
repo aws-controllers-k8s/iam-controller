@@ -24,8 +24,10 @@ import (
 //
 // Contains information about a managed policy.
 //
-// This data type is used as a response element in the CreatePolicy, GetPolicy,
-// and ListPolicies operations.
+// This data type is used as a response element in the CreatePolicy (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreatePolicy.html),
+// GetPolicy (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetPolicy.html),
+// and ListPolicies (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListPolicies.html)
+// operations.
 //
 // For more information about managed policies, refer to Managed policies and
 // inline policies (https://docs.aws.amazon.com/IAM/latest/UserGuide/policies-managed-vs-inline.html)
@@ -47,6 +49,7 @@ type PolicySpec struct {
 	// named both "MyResource" and "myresource".
 	//
 	// Regex Pattern: `^[\w+=,.@-]+$`
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="Value is immutable once set"
 	// +kubebuilder:validation:Required
 	Name *string `json:"name"`
 	// The path for the policy.
@@ -169,6 +172,8 @@ type PolicyStatus struct {
 // Policy is the Schema for the Policies API
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
+// +kubebuilder:printcolumn:name="Synced",type="string",priority=0,JSONPath=".status.conditions[?(@.type==\"ACK.ResourceSynced\")].status"
+// +kubebuilder:printcolumn:name="Age",type="date",priority=0,JSONPath=".metadata.creationTimestamp"
 type Policy struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

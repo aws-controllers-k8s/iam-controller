@@ -16,6 +16,8 @@ rules:
   - roles
   - servicelinkedroles
   - users
+  - workloadidentityproviders
+  - workloadidentitytemplates
   verbs:
   - get
   - list

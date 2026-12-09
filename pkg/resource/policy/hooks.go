@@ -18,8 +18,10 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
+	"strings"
 	"time"
 
+	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
 	ackcompare "github.com/aws-controllers-k8s/runtime/pkg/compare"
 	ackcondition "github.com/aws-controllers-k8s/runtime/pkg/condition"
 	ackrequeue "github.com/aws-controllers-k8s/runtime/pkg/requeue"
@@ -29,7 +31,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 
 	svcapitypes "github.com/aws-controllers-k8s/iam-controller/apis/v1alpha1"
-	commonutil "github.com/aws-controllers-k8s/iam-controller/pkg/util"
 )
 
 const (
@@ -83,28 +84,28 @@ func (rm *resourceManager) syncTags(
 	rlog := ackrtlog.FromContext(ctx)
 	exit := rlog.Trace("rm.syncTags")
 	defer func() { exit(err) }()
-	toAdd := []*svcapitypes.Tag{}
-	toDelete := []*svcapitypes.Tag{}
 
-	existingTags := latest.ko.Spec.Tags
+	fromTags, _ := convertToOrderedACKTags(latest.ko.Spec.Tags)
+	toTags, toOrder := convertToOrderedACKTags(desired.ko.Spec.Tags)
+	// A tag whose value changed lands in added only (upsert), so it is not untagged first.
+	// The discarded middle return is the "unchanged" set (same key and value in
+	// both inputs); those tags need no AWS API call, so it is ignored.
+	added, _, removed := ackcompare.GetTagsDifference(fromTags, toTags)
+	toAdd := fromACKTags(added, toOrder)
+	toRemove := fromACKTags(removed, nil)
 
-	for _, t := range desired.ko.Spec.Tags {
-		if !inTags(*t.Key, *t.Value, existingTags) {
-			toAdd = append(toAdd, t)
-		}
-	}
-
-	for _, t := range existingTags {
-		if !inTags(*t.Key, *t.Value, desired.ko.Spec.Tags) {
-			toDelete = append(toDelete, t)
-		}
-	}
-
-	if len(toDelete) > 0 {
-		for _, t := range toDelete {
+	// Remove before add, intentionally: this order is kept from the previous
+	// implementation, where a changed value appeared in both lists and had to
+	// be untagged first. GetTagsDifference keeps the key sets of added and
+	// removed disjoint, so the order no longer changes the final tag set; it is
+	// kept to avoid a behaviour change and to free tag quota before adding.
+	// For a tag whose value changed the order is purely cosmetic, since that tag
+	// appears only in toAdd (an upsert) and is never untagged.
+	if len(toRemove) > 0 {
+		for _, t := range toRemove {
 			rlog.Debug("removing tag from policy", "key", *t.Key, "value", *t.Value)
 		}
-		if err = rm.removeTags(ctx, desired, toDelete); err != nil {
+		if err = rm.removeTags(ctx, desired, toRemove); err != nil {
 			return err
 		}
 	}
@@ -127,31 +128,15 @@ func compareTags(
 	a *resource,
 	b *resource,
 ) {
-	if len(a.ko.Spec.Tags) != len(b.ko.Spec.Tags) {
+	// from=latest (b), to=desired (a); GetTagsDifference upsert semantics: value-changed tags appear in added only.
+	fromTags, _ := convertToOrderedACKTags(b.ko.Spec.Tags)
+	toTags, _ := convertToOrderedACKTags(a.ko.Spec.Tags)
+	// The discarded middle return is the "unchanged" set (same key and value in
+	// both inputs); those tags need no AWS API call, so it is ignored.
+	added, _, removed := ackcompare.GetTagsDifference(fromTags, toTags)
+	if len(added) > 0 || len(removed) > 0 {
 		delta.Add("Spec.Tags", a.ko.Spec.Tags, b.ko.Spec.Tags)
-	} else if len(a.ko.Spec.Tags) > 0 {
-		if !commonutil.EqualTags(a.ko.Spec.Tags, b.ko.Spec.Tags) {
-			delta.Add("Spec.Tags", a.ko.Spec.Tags, b.ko.Spec.Tags)
-		}
 	}
-}
-
-// inTags returns true if the supplied key and value can be found in the
-// supplied list of Tag structs.
-//
-// TODO(jaypipes): When we finally standardize Tag handling in ACK, move this
-// to the ACK common runtime/ or pkg/ repos
-func inTags(
-	key string,
-	value string,
-	tags []*svcapitypes.Tag,
-) bool {
-	for _, t := range tags {
-		if *t.Key == key && *t.Value == value {
-			return true
-		}
-	}
-	return false
 }
 
 // getTags returns the list of tags attached to the Policy
@@ -492,4 +477,53 @@ func (rm *resourceManager) deleteNonDefaultPolicyVersions(
 		)
 	}
 	return nil
+}
+
+// withARNFromName returns a copy of r whose ARN is derived from Spec.Name
+// and Spec.Path when Status does not yet have one, so that GetPolicy can find
+// a policy that already exists under that name.
+//
+// The lookup only runs for a resource that does not hold the ACK finalizer
+// yet. The runtime then either adopts the policy it finds (adoption
+// annotations) or stops with a NotManaged terminal condition. A resource that
+// already holds the finalizer but has no ARN cannot prove that it created the
+// policy with that name: the name may belong to another team or to a CR in
+// another namespace. Finding that policy would make the controller push its
+// document, rewrite its tags, and delete it with the CR. So such a resource
+// keeps the NotFound result, and CreatePolicy fails with EntityAlreadyExists.
+//
+// Without a path, the policy is looked up at "/". The path is only part of
+// the ARN: IAM policy names are unique per account whatever the path. So if
+// Spec.Path does not match the path of an existing policy with the same name
+// (for example spec "/foo/my-name" while "/bar/my-name" exists), GetPolicy
+// returns NotFound and CreatePolicy fails with EntityAlreadyExists, which is
+// a terminal code for Policy (see generator.yaml).
+func (rm *resourceManager) withARNFromName(r *resource) *resource {
+	if r.ko.Spec.Name == nil || *r.ko.Spec.Name == "" {
+		return r
+	}
+	if r.ko.Status.ACKResourceMetadata != nil && r.ko.Status.ACKResourceMetadata.ARN != nil {
+		return r
+	}
+	if (&resourceDescriptor{}).IsManaged(r) {
+		return r
+	}
+	path := "/"
+	if r.ko.Spec.Path != nil {
+		path = *r.ko.Spec.Path
+	}
+	// IAM rejects paths that don't start and end with "/"; skip so "/team"+"p" can't hit "teamp".
+	if !strings.HasPrefix(path, "/") || !strings.HasSuffix(path, "/") {
+		return r
+	}
+	ko := r.ko.DeepCopy()
+	if ko.Status.ACKResourceMetadata == nil {
+		ko.Status.ACKResourceMetadata = &ackv1alpha1.ResourceMetadata{}
+	}
+	arn := ackv1alpha1.AWSResourceName(fmt.Sprintf(
+		"arn:%s:iam::%s:policy%s%s",
+		rm.awsPartition, rm.awsAccountID, path, *r.ko.Spec.Name,
+	))
+	ko.Status.ACKResourceMetadata.ARN = &arn
+	return &resource{ko: ko}
 }

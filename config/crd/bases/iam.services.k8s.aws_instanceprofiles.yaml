@@ -14,7 +14,14 @@ spec:
     singular: instanceprofile
   scope: Namespaced
   versions:
-  - name: v1alpha1
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=="ACK.ResourceSynced")].status
+      name: Synced
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
     schema:
       openAPIV3Schema:
         description: InstanceProfile is the Schema for the InstanceProfiles API
@@ -44,13 +51,13 @@ spec:
 
               This data type is used as a response element in the following operations:
 
-                 * CreateInstanceProfile
+                 * CreateInstanceProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateInstanceProfile.html)
 
-                 * GetInstanceProfile
+                 * GetInstanceProfile (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetInstanceProfile.html)
 
-                 * ListInstanceProfiles
+                 * ListInstanceProfiles (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListInstanceProfiles.html)
 
-                 * ListInstanceProfilesForRole
+                 * ListInstanceProfilesForRole (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListInstanceProfilesForRole.html)
             properties:
               name:
                 description: |-
@@ -184,6 +191,13 @@ spec:
                       description: A human readable message indicating details about
                         the transition.
                       type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration
+                        is 9, the condition is out of date with respect to the current state of the instance.
+                      format: int64
+                      type: integer
                     reason:
                       description: The reason for the condition's last transition.
                       type: string

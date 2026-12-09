@@ -14,7 +14,14 @@ spec:
     singular: group
   scope: Namespaced
   versions:
-  - name: v1alpha1
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=="ACK.ResourceSynced")].status
+      name: Synced
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
     schema:
       openAPIV3Schema:
         description: Group is the Schema for the Groups API
@@ -44,11 +51,11 @@ spec:
 
               This data type is used as a response element in the following operations:
 
-                 * CreateGroup
+                 * CreateGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateGroup.html)
 
-                 * GetGroup
+                 * GetGroup (https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetGroup.html)
 
-                 * ListGroups
+                 * ListGroups (https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListGroups.html)
             properties:
               inlinePolicies:
                 additionalProperties:
@@ -165,6 +172,13 @@ spec:
                       description: A human readable message indicating details about
                         the transition.
                       type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration
+                        is 9, the condition is out of date with respect to the current state of the instance.
+                      format: int64
+                      type: integer
                     reason:
                       description: The reason for the condition's last transition.
                       type: string

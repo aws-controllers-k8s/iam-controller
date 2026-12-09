@@ -1,0 +1,12 @@
+apiVersion: iam.services.k8s.aws/v1alpha1
+kind: WorkloadIdentityProvider
+metadata:
+  name: $PROVIDER_NAME
+spec:
+  name: $PROVIDER_NAME
+  scheme: SPIFFE
+  domain: $DOMAIN
+  description: $DESCRIPTION
+  tags:
+    - key: $TAG_KEY
+      value: $TAG_VALUE

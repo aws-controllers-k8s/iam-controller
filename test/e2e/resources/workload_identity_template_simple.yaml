@@ -1,0 +1,16 @@
+apiVersion: iam.services.k8s.aws/v1alpha1
+kind: WorkloadIdentityTemplate
+metadata:
+  name: $TEMPLATE_NAME
+spec:
+  name: $TEMPLATE_NAME
+  description: $DESCRIPTION
+  workloadIdentityProviderRef:
+    from:
+      name: $PROVIDER_NAME
+  pathPrefix: $PATH_PREFIX
+  pathPattern: "$PATH_PATTERN"
+  attestationPolicy: '$ATTESTATION_POLICY'
+  tags:
+    - key: $TAG_KEY
+      value: $TAG_VALUE

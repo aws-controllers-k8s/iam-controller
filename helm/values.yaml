@@ -4,7 +4,7 @@
 
 image:
   repository: public.ecr.aws/aws-controllers-k8s/iam-controller
-  tag: 1.11.0
+  tag: 1.13.0
   pullPolicy: IfNotPresent
   pullSecrets: []
 
@@ -157,6 +157,8 @@ reconcile:
     - Role
     - ServiceLinkedRole
     - User
+    - WorkloadIdentityProvider
+    - WorkloadIdentityTemplate
 
 serviceAccount:
   # Specifies whether a service account should be created

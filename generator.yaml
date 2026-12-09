@@ -14,8 +14,35 @@ ignore:
    - ServiceSpecificCredential
    #- User
    - VirtualMFADevice
+   - DelegationRequest
+   # Modeled as the outboundSigners field on WorkloadIdentityProvider.
+   - WorkloadIdentityProviderOutboundSigner
   field_paths:
    - CreateInstanceProfileOutput.InstanceProfile.Roles
+   # Newer than the controller's last generated SDK, out of scope here.
+   - Role.SourceRoleTemplate
+   # Added to the IAM model alongside Workload Identity, not yet supported.
+   - Role.MaxSigninSessionDuration
+   - CreateRoleInput.MaxSigninSessionDuration
+   - CreateOpenIDConnectProviderInput.ContextProvider
+   - CreateOpenIDConnectProviderInput.IdentityCenterInstanceArn
+   - GetOpenIDConnectProviderOutput.ContextProvider
+   - GetOpenIDConnectProviderOutput.IdentityCenterInstanceArn
+custom_shapes:
+  # Spec-only shapes for spec.outboundSignerConfig. The SDK's
+  # WorkloadIdentityPrivateCa is also the shape of
+  # status.outboundSigners.x509[].configuration, so spec-only members such as
+  # SigningDelayInHours can't be added to it.
+  WorkloadIdentityOutboundSignerConfig:
+    X509: WorkloadIdentityX509SignerConfig
+  WorkloadIdentityX509SignerConfig:
+    Enabled: boolean
+    Signers: "[]WorkloadIdentityX509Signer"
+  WorkloadIdentityX509Signer:
+    CertificateAuthorityID: string
+    AccountID: string
+    CertificateAuthorityARN: string
+    SigningDelayInHours: integer
 operations:
   GetGroup:
     # This is necessary because the GetGroupOutput shape has both a Group and a
@@ -24,6 +51,9 @@ operations:
     output_wrapper_field_path: Group
 resources:
   Group:
+    print:
+      add_age_column: true
+      add_synced_column: true
     hooks:
       sdk_read_one_post_set_output:
         template_path: hooks/group/sdk_read_one_post_set_output.go.tpl
@@ -75,6 +105,9 @@ resources:
     tags:
       ignore: true
   InstanceProfile:
+    print:
+      add_age_column: true
+      add_synced_column: true
     renames:
       operations:
         CreateInstanceProfile:
@@ -103,8 +136,6 @@ resources:
           resource: Role
           path: Spec.Name
     hooks:
-      delta_pre_compare:
-        code: compareTags(delta, a, b)
       sdk_create_post_set_output:
         template_path: hooks/instance_profile/sdk_create_post_set_output.go.tpl
       sdk_delete_pre_build_request:
@@ -117,6 +148,9 @@ resources:
     update_operation:
       custom_method_name: customUpdateInstanceProfile
   Policy:
+    print:
+      add_age_column: true
+      add_synced_column: true
     renames:
       operations:
         CreatePolicy:
@@ -131,6 +165,8 @@ resources:
     hooks:
       delta_pre_compare:
         code: compareTags(delta, a, b)
+      sdk_read_one_pre_build_request:
+        template_path: hooks/policy/sdk_read_one_pre_build_request.go.tpl
       sdk_read_one_post_set_output:
         template_path: hooks/policy/sdk_read_one_post_set_output.go.tpl
       sdk_delete_pre_build_request:
@@ -147,7 +183,19 @@ resources:
       terminal_codes:
         - InvalidInput
         - MalformedPolicyDocument
+        # IAM policy names are unique per account, whatever the path. A Policy
+        # whose name is taken (possibly at another path) cannot be created, so
+        # stop instead of retrying CreatePolicy forever.
+        - EntityAlreadyExists
     fields:
+      # IAM has no rename API, and Policy's update path is fully custom (there
+      # is no UpdatePolicy operation) via customUpdatePolicy, which never
+      # checks for a Name delta. Without this, a changed Name is silently
+      # dropped: the old policy is left as-is in AWS, no error is surfaced,
+      # and the CR is (incorrectly) reported as Synced.
+      # See: https://github.com/aws-controllers-k8s/community/issues/2744
+      Name:
+        is_immutable: true
       # Left for historical purposes. It looks like late_initialize is was
       # causing the controller to infinitely requeue (every 5 seconds) when the
       # description was set to nil. Not it looks like this is not needed
@@ -184,6 +232,9 @@ resources:
         compare:
           is_ignored: true
   Role:
+    print:
+      add_age_column: true
+      add_synced_column: true
     hooks:
       delta_pre_compare:
         code: customPreCompare(delta, a, b)
@@ -214,6 +265,12 @@ resources:
           input_fields:
             RoleName: Name
     fields:
+      # IAM has no rename API and GetRole looks the role up by name, so changing
+      # Name makes the controller lose track of the role it created: the lookup
+      # 404s, a second role is created under the new name and the original is
+      # orphaned outside of ACK's management.
+      Name:
+        is_immutable: true
       MaxSessionDuration:
         late_initialize: {}
       PermissionsBoundary:
@@ -254,6 +311,9 @@ resources:
         compare:
           is_ignored: true
   OpenIDConnectProvider:
+    print:
+      add_age_column: true
+      add_synced_column: true
     hooks:
       delta_pre_compare:
         code: customPreCompare(delta, a, b)
@@ -280,12 +340,12 @@ resources:
           is_ignored: true
       Thumbprints:
         late_initialize: {}
-      Tags:
-        compare:
-          is_ignored: true
     update_operation:
       custom_method_name: customUpdateOpenIDConnectProvider
   User:
+    print:
+      add_age_column: true
+      add_synced_column: true
     hooks:
       delta_pre_compare:
         code: compareTags(delta, a, b)
@@ -346,6 +406,9 @@ resources:
         compare:
           is_ignored: true
   ServiceLinkedRole:
+    print:
+      add_age_column: true
+      add_synced_column: true
     tags:
       ignore: true
     hooks:
@@ -365,3 +428,144 @@ resources:
     exceptions:
       terminal_codes:
         - InvalidInput
+  WorkloadIdentityProvider:
+    print:
+      add_age_column: true
+      add_synced_column: true
+    exceptions:
+      terminal_codes:
+        # syncX509Signers retries InvalidInput and EntityAlreadyExists from
+        # signer calls, which IAM also returns for a CA that is not ACTIVE
+        # yet and for an SDK retry of a Create that succeeded.
+        - InvalidInput
+        - EntityAlreadyExists
+        - MalformedPolicyDocument
+    renames:
+      operations:
+        CreateWorkloadIdentityProvider:
+          input_fields:
+            ProviderName: Name
+            WorkloadIdentityDomain: Domain
+          output_fields:
+            ProviderName: Name
+            WorkloadIdentityDomain: Domain
+        GetWorkloadIdentityProvider:
+          output_fields:
+            ProviderName: Name
+            WorkloadIdentityDomain: Domain
+    hooks:
+      delta_pre_compare:
+        code: customPreCompare(delta, a, b)
+      sdk_read_one_post_set_output:
+        template_path: hooks/workload_identity_provider/sdk_read_one_post_set_output.go.tpl
+      sdk_create_post_set_output:
+        template_path: hooks/workload_identity_provider/sdk_create_post_set_output.go.tpl
+      sdk_delete_pre_build_request:
+        template_path: hooks/workload_identity_provider/sdk_delete_pre_build_request.go.tpl
+      sdk_delete_post_request:
+        template_path: hooks/workload_identity_provider/sdk_delete_post_request.go.tpl
+    fields:
+      Name:
+        is_immutable: true
+      Scheme:
+        is_immutable: true
+      Domain:
+        is_immutable: true
+      # IAM defaults an omitted scope to ACCOUNT.
+      ResourceScope:
+        is_immutable: true
+        late_initialize:
+          skip_incomplete_check: {}
+      # CreateWorkloadIdentityProvider returns "" for an omitted description,
+      # while GetWorkloadIdentityProvider omits the member. The field is
+      # immutable, so the Create response has nothing to add to the spec.
+      Description:
+        is_immutable: true
+        set:
+          - method: Create
+            ignore: true
+      # Set with Put/DeleteWorkloadIdentityProviderResourcePolicy. Only
+      # ORGANIZATION-scoped providers accept a resource policy.
+      PolicyDocument:
+        from:
+          operation: PutWorkloadIdentityProviderResourcePolicy
+          path: PolicyDocument
+        is_iam_policy: true
+      # Outbound signer configuration, grouped by signer type.
+      # x509.signers lists the X.509 signer CAs, one Private CA per
+      # key-algorithm slot. IAM picks the slot from the CA's key algorithm, so
+      # the list is keyed on the CA and the controller looks the algorithm up
+      # in Private CA. x509.enabled drives Enable/Disable, which act on every
+      # X.509 slot at once. Compared in customPreCompare, which is
+      # order-insensitive.
+      OutboundSignerConfig:
+        type: WorkloadIdentityOutboundSignerConfig
+        compare:
+          is_ignored: true
+      # Alternative to certificateAuthorityID/accountID. ACK resolves
+      # certificateAuthorityRef to the CA's ARN; the controller reads the
+      # account and ID from it.
+      OutboundSignerConfig.X509.Signers.CertificateAuthorityARN:
+        references:
+          service_name: acmpca
+          resource: CertificateAuthority
+          path: Status.ACKResourceMetadata.ARN
+    update_operation:
+      custom_method_name: customUpdateWorkloadIdentityProvider
+  WorkloadIdentityTemplate:
+    print:
+      add_age_column: true
+      add_synced_column: true
+    exceptions:
+      terminal_codes:
+        - InvalidInput
+        - MalformedPolicyDocument
+        - ValidationError
+    hooks:
+      sdk_create_pre_build_request:
+        template_path: hooks/workload_identity_template/sdk_create_pre_build_request.go.tpl
+      sdk_create_post_build_request:
+        template_path: hooks/workload_identity_template/sdk_create_post_build_request.go.tpl
+      sdk_create_post_set_output:
+        template_path: hooks/workload_identity_template/sdk_create_post_set_output.go.tpl
+      sdk_read_one_post_set_output:
+        template_path: hooks/workload_identity_template/sdk_read_one_post_set_output.go.tpl
+    fields:
+      Name:
+        is_immutable: true
+      # CreateWorkloadIdentityTemplate returns "" for an omitted description,
+      # while GetWorkloadIdentityTemplate omits the member. The field is
+      # immutable, so the Create response has nothing to add to the spec.
+      Description:
+        is_immutable: true
+        set:
+          - method: Create
+            ignore: true
+      # IAM defaults an omitted scope to ACCOUNT.
+      ResourceScope:
+        is_immutable: true
+        late_initialize:
+          skip_incomplete_check: {}
+      WorkloadIdentityProviderArn:
+        is_immutable: true
+        references:
+          resource: WorkloadIdentityProvider
+          path: Status.ACKResourceMetadata.ARN
+      PathPrefix:
+        is_immutable: true
+      PathPattern:
+        is_immutable: true
+      TemplateDefinition:
+        is_immutable: true
+      TemplateDefinition.TemplateDefinitionArn:
+        is_required: true
+      TemplateDefinition.ReplacementValues:
+        is_required: true
+      TemplateDefinition.ReplacementValues.Values:
+        is_required: true
+      # Set on create, then with Put/DeleteWorkloadIdentityTemplateAttestationPolicy.
+      # GetWorkloadIdentityTemplate does not return it, so it is read separately.
+      AttestationPolicy:
+        is_iam_policy: true
+    update_operation:
+      custom_method_name: customUpdateWorkloadIdentityTemplate

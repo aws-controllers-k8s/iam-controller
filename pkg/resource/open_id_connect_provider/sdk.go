@@ -96,18 +96,18 @@ func (rm *resourceManager) sdkFind(
 		ko.Spec.ClientIDs = nil
 	}
 	if resp.Tags != nil {
-		f2 := []*svcapitypes.Tag{}
-		for _, f2iter := range resp.Tags {
-			f2elem := &svcapitypes.Tag{}
-			if f2iter.Key != nil {
-				f2elem.Key = f2iter.Key
+		f3 := []*svcapitypes.Tag{}
+		for _, f3iter := range resp.Tags {
+			f3elem := &svcapitypes.Tag{}
+			if f3iter.Key != nil {
+				f3elem.Key = f3iter.Key
 			}
-			if f2iter.Value != nil {
-				f2elem.Value = f2iter.Value
+			if f3iter.Value != nil {
+				f3elem.Value = f3iter.Value
 			}
-			f2 = append(f2, f2elem)
+			f3 = append(f3, f3elem)
 		}
-		ko.Spec.Tags = f2
+		ko.Spec.Tags = f3
 	} else {
 		ko.Spec.Tags = nil
 	}
