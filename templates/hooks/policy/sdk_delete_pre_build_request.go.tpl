@@ -1,3 +1,11 @@
+	// IAM refuses to delete a policy that is attached to a user, group or role,
+	// or used as a permissions boundary. Check the counts from the GetPolicy
+	// call that preceded this delete before touching any policy version, so a
+	// delete that cannot succeed does not destroy the version history.
+	if err = rm.checkPolicyNotInUse(r); err != nil {
+		return r, err
+	}
+
 	// This is to avoid the following error:
 	//
 	// DeleteConflict: This policy has more than one version. Before you delete a

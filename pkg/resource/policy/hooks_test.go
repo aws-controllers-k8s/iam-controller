@@ -14,9 +14,12 @@
 package policy
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
+	ackrequeue "github.com/aws-controllers-k8s/runtime/pkg/requeue"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/stretchr/testify/assert"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -102,6 +105,48 @@ func TestWithARNFromName(t *testing.T) {
 				return
 			}
 			assert.Equal(t, *tt.wantARN, string(*got.ko.Status.ACKResourceMetadata.ARN))
+		})
+	}
+}
+
+func TestCheckPolicyNotInUse(t *testing.T) {
+	i := func(v int64) *int64 { return &v }
+	tests := []struct {
+		name         string
+		attached     *int64
+		boundary     *int64
+		wantRequeue  bool
+		wantContains string
+	}{
+		{name: "counts unset"},
+		{name: "counts zero", attached: i(0), boundary: i(0)},
+		{name: "attached", attached: i(2), boundary: i(0), wantRequeue: true, wantContains: "attached to 2 "},
+		{name: "permissions boundary", attached: i(0), boundary: i(1), wantRequeue: true, wantContains: "boundary by 1 "},
+		{name: "both", attached: i(1), boundary: i(3), wantRequeue: true, wantContains: "boundary by 3 "},
+	}
+	rm := &resourceManager{}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ko := &svcapitypes.Policy{}
+			ko.Status.AttachmentCount = tc.attached
+			ko.Status.PermissionsBoundaryUsageCount = tc.boundary
+			err := rm.checkPolicyNotInUse(&resource{ko})
+			if !tc.wantRequeue {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			var after *ackrequeue.RequeueNeededAfter
+			if !errors.As(err, &after) {
+				t.Fatalf("expected RequeueNeededAfter, got %v", err)
+			}
+			if after.Duration() != policyInUseRequeueDelay {
+				t.Errorf("unexpected delay %v", after.Duration())
+			}
+			if !strings.Contains(err.Error(), tc.wantContains) {
+				t.Errorf("message %q does not contain %q", err.Error(), tc.wantContains)
+			}
 		})
 	}
 }
