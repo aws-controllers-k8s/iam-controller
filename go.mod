@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/aws-controllers-k8s/acmpca-controller v1.8.0
-	github.com/aws-controllers-k8s/runtime v0.68.0
+	github.com/aws-controllers-k8s/runtime v0.69.0
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/service/acmpca v1.58.0
 	github.com/aws/aws-sdk-go-v2/service/iam v1.69.0

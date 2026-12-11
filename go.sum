@@ -2,8 +2,8 @@ github.com/Masterminds/semver/v3 v3.4.0 h1:Zog+i5UMtVoCU8oKka5P7i9q9HgrJeGzI9SA1
 github.com/Masterminds/semver/v3 v3.4.0/go.mod h1:4V+yj/TJE1HU9XfppCwVMZq3I84lprf4nC11bSS5beM=
 github.com/aws-controllers-k8s/acmpca-controller v1.8.0 h1:AqCahl+sAjxX0ey7s9syGrUY8o2OGgbFqYg0yuTFml4=
 github.com/aws-controllers-k8s/acmpca-controller v1.8.0/go.mod h1:mAFVAI/asK1funJ7PN2Hc2fmaMvrPgDou86U3htg6VU=
-github.com/aws-controllers-k8s/runtime v0.68.0 h1:nW/KO1fY9fQ6feU1xAQw3Hh8W4y3Op0iKEaH2ZjC9sA=
-github.com/aws-controllers-k8s/runtime v0.68.0/go.mod h1:Z4vq5ausUjhf26OZpE18vjv0fAVSw1OfrtY2Es4jK74=
+github.com/aws-controllers-k8s/runtime v0.69.0 h1:262xQ3bCV7Mol9WnURKsr6/Jn2n6P+Y0XkZc5kgvYmY=
+github.com/aws-controllers-k8s/runtime v0.69.0/go.mod h1:Z4vq5ausUjhf26OZpE18vjv0fAVSw1OfrtY2Es4jK74=
 github.com/aws/aws-sdk-go-v2 v1.49.0 h1:nfIScsXPSCz+vXIKz49IjNPHmC4oT72SLPVc8P0OBbU=
 github.com/aws/aws-sdk-go-v2 v1.49.0/go.mod h1:XwfdWCjuiyYPbYF4ObLoa5I25KjV0ry6d105smVjNKY=
 github.com/aws/aws-sdk-go-v2/config v1.33.19 h1:M0aPu5EdAMR6lGYN2GvM76WY0yqTyDi+gxV7s7Cdnr8=
