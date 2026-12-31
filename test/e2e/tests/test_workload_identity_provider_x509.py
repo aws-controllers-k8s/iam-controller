@@ -150,6 +150,25 @@ def providers():
 @service_marker
 class TestWorkloadIdentityProviderX509Signers:
 
+    # TODO: remove this skip once IAM accepts an X.509 signer for a second key
+    # algorithm again.
+    #
+    # Every scenario in this test attaches two signers to one provider, an
+    # RSA_2048 CA and an EC_prime256v1 CA. Since late December 2026,
+    # CreateWorkloadIdentityProviderOutboundSigner rejects the second signer
+    # with 409 EntityAlreadyExists ("already has an outbound signer for X509
+    # credentials signed with <algorithm of the second CA>"), whichever
+    # algorithm is attached first, and ListWorkloadIdentityProviderOutboundSigners
+    # shows only the first signer. The controller plans one signer per key
+    # algorithm, as the IAM documentation describes ("A provider can have one
+    # X.509 signer for each key algorithm, such as RSA_2048 and EC_prime256v1"),
+    # so the provider never reaches ResourceSynced=True and this test times
+    # out. The last passing run was on 2026-12-23. IAM agent and workload
+    # identity is in preview, and the change is not in the IAM release notes.
+    @pytest.mark.skip(
+        reason="IAM rejects a second X.509 signer with a different key algorithm "
+               "(409 EntityAlreadyExists), contrary to its documentation"
+    )
     def test_signer_lifecycle(self, signer_cas, providers):
         """Runs each CA-backed scenario in turn on the same CAs. Each
         scenario uses its own provider."""
